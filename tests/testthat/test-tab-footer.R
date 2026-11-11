@@ -227,7 +227,7 @@ testthat::test_that("a note's leading label is bold in every medium, and a free 
   md <- strsplit(tab_md(t, css = FALSE, print = FALSE), "\n")[[1]]
   testthat::expect_true("**Champ** : adultes\\" %in% md)
   # pandoc joins consecutive lines into one paragraph: every footer line but the last is a hard break
-  testthat::expect_true("En 2020, 30 % : x" %in% md)
+  testthat::expect_true("En 2020, 30 % : x\\" %in% md)
   runs <- tabxplor:::rd_blocks(t, "runs", subtext = get_subtext(t))
   champ <- Filter(function(r) any(vapply(r, function(z) identical(z$text, "Champ"), logical(1))), runs)[[1]]
   testthat::expect_true(isTRUE(champ[[1]]$bold))

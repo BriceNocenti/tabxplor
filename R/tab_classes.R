@@ -1118,7 +1118,9 @@ tbl_format_body.tabxplor_tab <- function(x, setup, ...) {
 #' @param caption The table caption. For formatting, you need to use a `css`
 #' with `caption{}`in rmarkdown.
 # @param unbreakable_spaces Set to `FALSE` to keep normal spaces in text (auto-break).
-#' @param get_data Get the transformed data instead of the html table.
+#' @param get_data Get the transformed data instead of the html table. Its `row_kind` attribute
+#' gives each row's kind (`"data"`, `"total"`, or a row the render added: `"n"`, `"pct"`,
+#' `"pvalue"`, `"gof"`, `"blank"`).
 #' @param cells The write side of `get_data`: the same data.frame, with the cells you want to
 #' replace edited. A value still equal to the one the table renders means "keep", so handing the
 #' frame straight back changes nothing; anything else is written verbatim into that cell, markup

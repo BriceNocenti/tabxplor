@@ -423,7 +423,6 @@ One option sets that typographic palette for every export at once:
 options(tabxplor.theme = "print_ready")
 ```
 
-**You rarely need to ask for it.** Every stylesheet already carries this palette in an `@media print` block, so a colored html table *prints* — or saves to PDF from your browser — publication-ready on its own. Set `options(tabxplor.print_rules = FALSE)` if your printer is a color one and the colors are the point.
 
 ## What the cell shows: the `display` grammar
 

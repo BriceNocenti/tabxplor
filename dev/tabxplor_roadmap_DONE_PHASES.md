@@ -15533,3 +15533,1266 @@ concealment, and only a separate private repository would be.
 ### Phase 25 — CRAN submission
 
 **DONE**.
+
+
+
+
+
+## v 2.0.1
+
+
+
+### v2.0.1 — Phase 1 — `display = "odds"` **DONE**
+
+Asked for by `formations_stat`'s M2 logit lesson, which teaches percentages -> odds -> odds ratios and
+had no way to print the middle rung: 1.3.1 hijacked the `rr` field, retired in 2.0.0, and
+`set_display("rr")` now falls back silently and prints wrong numbers.
+
+**Derived, not stored.** The odds ARE `pct / (1 - pct)`, computable from one field of one column, so
+`odds` joins `resid`, `gap`, `sd` and `cv` as a token with `field = NA` — no 22nd `fmt` field, no
+golden churn. Three insertion points: the `DISPLAY_TOKENS` row, one arm in `get_num()` guarded by
+`any()` so a display that never asks for odds pays nothing, and one entry in `fmt_mult_plan()`'s
+`tok` map. `settable = FALSE`: writing an odds back would mean writing a percentage.
+
+**It borrows the odds ratio's ladder** (`comparison = "odds_ratio"`) rather than naming a measure of
+its own — an odds is a level, not a comparison, so it is not `bare` and stays out of
+`DISPLAY_MEASURE_TOKENS`, whose `stopifnot` admits one token per measure. `geometry = "ratio"` gives
+the pillar header `<row%-odds>` for free. Void where `pct` is 1, declared like `cv`'s and `moe`'s
+voids rather than special-cased at render time.
+
+**Watch the `%`**: a `doc =` string reaches the Rd through `@eval`, where a bare `%` comes out
+double-escaped and `test-non-ascii.R` catches it. Say "the percentage is 1", not "100%".
+
+
+### v2.0.1 — Phase 2 — l'italique de la légende **DONE**
+
+Une ligne, `.tabxplor-caption{font-style:italic}`, ajoutée à `tab_css()` (`R/tab-css.R`). Elle
+vivait depuis des années dans le `style.css` des cours, qui la restatait sous chaque document : un
+sélecteur du domaine de tabxplor écrit ailleurs que dans tabxplor. La migration Quarto de
+`formations_stat` (phase 1b) supprime cette feuille de style, et c'est ce qui a rendu la question
+visible.
+
+**Pourquoi c'est un défaut et pas une option.** Le titre d'un tableau est une *légende*, pas un
+titre de section : il nomme le tableau au lieu d'ouvrir une partie. Sur une page où un titre est
+déjà gras, l'italique est ce qui dit la différence au premier coup d'œil — et le gras et les 110 %
+étaient déjà là.
+
+Suite de tests verte ; `_snaps/golden.md` accepté (le seul instantané qui contient la feuille).
+
+### v2.0.1 — Phase 3 — l'air au-dessus d'une légende **DONE**
+
+Deux déclarations ajoutées à la même règle : `.tabxplor-caption{margin-top:1.2em;margin-bottom:0}`
+(`R/tab-css.R`). Le titre d'un tableau était collé à la ligne qui le précède et se lisait comme sa
+suite.
+
+**Pourquoi ici et pas dans la feuille du document.** Une légende ouvre un tableau et lui appartient :
+l'air qui sépare le couple du paragraphe au-dessus est celui du **tableau**, dans tous les médiums —
+un document, un site pkgdown, jamovi. Un `margin-bottom` nul dit l'autre moitié de la même chose :
+l'espace va au-dessus de la paire, jamais entre la légende et le tableau qu'elle nomme.
+
+Suite de tests verte (4 651) ; `_snaps/golden.md` accepté — 16 écarts, tous la même ligne.
+
+### v2.0.1 — Phase 4 — la scrollbox horizontale **DONE**
+
+Demandé par `formations_stat` (phase 1p, constat C14) : 43 des 221 tableaux d'un corpus de cours ont
+huit colonnes ou plus, et **aucune règle `overflow` ne les enveloppait** sous Quarto ni dans le
+Viewer — un tableau trop large élargissait le document au lieu de défiler. La boîte existait
+pourtant, trois fois et ailleurs : chez jamovi (`jmv_results_scrollbox()`), chez pkgdown
+(`main table{display:block;overflow:auto}`, une règle de l'hôte que `tab_css()` se contentait de
+compenser), nulle part ailleurs.
+
+**Un seul balisage, une seule règle, quatre hôtes.** `tx_scrollbox()` (R/tab-render-html.R) enveloppe
+les trois producteurs de `<table class="tabxplor-tab">` — le moteur, la table de forme, la sortie
+dégradée — et `tab_css()` porte `display:block; width:max-content; max-width:100%; overflow-x:auto;
+overscroll-behavior-x:contain`. `jmv_results_scrollbox()` disparaît ; `jmv_results_style()` ne
+restate plus que le plafond en pixels, et la géométrie rendue dans jamovi est inchangée. Gain
+collatéral : `jmvtabreg.b.R` n'enveloppait rien, les tableaux de régression jamovi gagnent la boîte.
+
+**Trois points ne se devinent pas.** (1) `width:max-content` **avec** `max-width:100%` : la boîte
+épouse un tableau étroit et se plafonne à la place disponible pour un large, ce qui est ce qui fait
+déborder le contenu. (2) L'air passe sur la boîte (`TX_TAIL_SPACE`) et la table rend le sien :
+`overflow-x` crée un contexte de formatage, donc la marge de la table se serait retrouvée **au-dessus**
+de la barre de défilement. La variante jamovi (`:last-child`) n'avait de sens que pour une boîte
+unique autour de tableaux empilés. (3) `.tx-scrollbox>.tabxplor-tab{display:table;overflow:visible}`
+est **un reset d'hôte** — il neutralise la règle pkgdown (0,2,0 contre 0,0,2) au lieu de la
+compenser, et sert tout site pkgdown, pas seulement le nôtre.
+
+⚠ **Le titre reste dehors** : un `<div class="tabxplor-caption">` qui défilerait avec sa table n'est
+plus un titre. ⚠ Sur papier la boîte ne doit pas rogner — une imprimante n'a pas de barre de
+défilement — et la déclaration écrit `overflow`, pas `overflow-x` : un `overflow-y:auto` calculé
+reforce `overflow-x` à `auto`. Elle vit dans `tx_print_block()`, à côté de `print-color-adjust` :
+**une feuille n'a qu'un seul bloc `@media print`**, et un second, écrit dans `static`, cassait deux
+contrats mesurés — `print_rules = FALSE` n'émet aucun `@media print`, et `test-tab-palettes-sweep.R`
+lit la feuille « jusqu'au premier `@media print` ».
+
+**Le pied de pondération dit désormais ce qu'il peut tenir.** « Weighted by w ; confidence intervals
+and tests use the unweighted sample size. » s'imprimait sous *tout* tableau pondéré, y compris ceux
+qui ne montrent ni intervalle, ni étoile, ni test, ni couleur conditionnée par la significativité
+(155 fois dans le corpus des cours). `tab_shows_inference()` (R/fmt_class.R) lit ces quatre choses
+sur les colonnes — un `ci` **affiché**, jamais seulement calculé, et `color_signif != "ignore"` —
+et chaque base d'inférence gagne sa forme courte : « Weighted by w. » / « Design-based (survey):
+weighted estimates. » Deux msgid, `po/R-fr.po` + `.mo` recompilé (325 traduits).
+
+Suites vertes : la livrée (**4 665**) et celle de `dev/tests/` (**4 892**). `_snaps/golden.md`
+accepté — 16 fois la règle nouvelle, plus une ligne de pied sur `n_mean_w` ; `_snaps/tab-render-html.md`
+accepté — le `<div>` et rien d'autre. Trois assertions de `dev/tests/` étaient **périmées avant cette
+phase** et sont remises à jour au passage : l'inventaire des jetons d'affichage, qui ignorait `odds`
+(phase 1), et le motif du `.tabxplor-caption`, qui exigeait que `min-width:100%` ferme la règle alors
+que la phase 3 lui a ajouté une marge.
+
+### v2.0.1 — Phase 5 — un tableau subordonné (`meta$footer_tabs`) **DONE**
+
+Demandé par `ggfacto` (phase 1u de `formations_stat`) : un résumé d'analyse géométrique doit porter le
+tableau des valeurs propres **sous** celui des axes, dans les quatre médias, sans que la fonction rende
+une liste — l'appelant veut un `tab` qu'il peut piper et filtrer.
+
+**Rien de neuf à rendre : une expansion.** `set_footer_tabs(x, tabs)` / `get_footer_tabs(x)` écrivent
+et lisent `meta$footer_tabs`, et `tx_with_footer_tabs()` rend aux exportateurs **la liste que la table
+veut dire**. Le chemin `list_method = TRUE` fait donc tout le reste, déjà : css une fois, thème,
+`subtext`, caption sur la première table, une pipe table par tableau en md, un `<table>` par tableau en
+html, une feuille par tableau en Excel. Trois lignes d'appel (`tab_md()`, `tab_html()`, `tab_xl()`) et
+une boucle dans `print.tabxplor_tab()`.
+
+⚠ **Ce n'est pas la table de forme sous un autre nom, et les deux restent.** Une table de forme
+(`meta$assumptions`, `reg_shape_table()`) est une **note** — colonnes de caractères, encre d'aparté,
+pipe table en console délibérément —, d'où son émetteur écrit à la main par médium ; un footer tab est
+un **tableau** de cellules `fmt`, avec ses couleurs et sa feuille Excel, et n'a donc rien à écrire à la
+main. `?new_tab` énonce la différence.
+
+⚠ **Le champ est retiré de la copie transmise**, ce qui interdit la récursion sans garde à maintenir :
+les footer tabs d'un footer tab ne sont jamais rendus. Et **un nom est un titre** — `list("Base" = t)`
+passe par `set_caption()`, le mécanisme qui existe déjà, plutôt que d'inventer un second titrage ; un
+tableau qui porte déjà un titre le garde.
+
+Suite livrée verte : **4 677** (4 665 avant, 12 assertions neuves dans `test-tab-classes.R`). Aucun
+snapshot touché : la nouveauté est inerte sur une table qui ne porte pas le champ.
+
+### v2.0.1 — Phase 6 — la pipe table en console, la barre de données, `<var>` **DONE**
+
+Demandé par `ggfacto` (phase 1v de `formations_stat`). Trois corrections et un brouillon de conception.
+Suite livrée verte : **4 702** (4 677 avant), `check` 0/0/0. Un seul snapshot réaccepté, `golden.md`
+— la feuille gagne la règle de la barre.
+
+**Un tableau subordonné s'imprime en pipe table, pas en second `tabxplor_tab`.** `tab_pipe()` est
+exporté, et c'est **`tab_md()` avec trois arguments figés** (`css`, `color`, `subtext`) plutôt qu'un
+second moteur : une pipe table qui dériverait de l'export markdown serait une seconde réponse à une
+seule question. `print.tabxplor_tab()` s'en sert pour les `meta$footer_tabs`, dans l'encre d'aparté,
+et la console retrouve la forme que la table de forme d'une régression y prend déjà : **une grille est
+le tableau, ce qui voyage dessous est une note**. ⚠ `...` **écrase** les trois défauts au lieu d'entrer
+en collision avec eux — `tab_pipe(t, color = TRUE)` doit atteindre `tab_md()` une fois.
+
+**La barre de données** (`meta$bars`, `set_bars()`) : un graphique en barres dans le tableau, chaque
+barre étant la part de la valeur dans le maximum de sa colonne, donc la plus haute remplit sa cellule.
+Les lignes de total et de pied n'en portent pas — un total n'est pas à l'échelle de ce qu'il totalise.
+⚠ **C'est le seul `style=` inline que le moteur html écrit, et la règle du fichier est réécrite pour le
+dire** : ce qui est inline est une **longueur** (`--tx-bar`), jamais une couleur — l'encre est un
+`currentColor` mélangé dans la feuille, donc `theme = "auto"` et les palettes de publication décident
+toujours de son allure, et une classe par pourcent ferait cent règles. La fraction est calculée dans
+`prep_one_table()` et voyage dans le modèle de rendu (`rd$bars`), là où vit tout fait d'affichage par
+cellule ; `test-tab-export-prep.R` épingle le nom neuf.
+
+**`<var>` au lieu de `<mean-var>`.** Une variance est une grandeur dans l'unité de la variable, pas
+un écart à un axe : « la variance de la moyenne » nommait autre chose. ⚠ **Le préfixe se demande
+désormais, il ne se déduit plus de `geometry`** : `NA` y veut dire « ne nomme aucune géométrie
+d'effet », ce que lit le refus d'incompatibilité, et ce n'est pas la même question — `var` n'est ni un
+contraste ni un écart. D'où une colonne `prefix` sur les lignes de `DISPLAY_TOKENS`, posée à `FALSE`
+sur `var` seul ; `sd`, sa propre racine carrée, l'avait déjà par sa `geometry`. Une gloss périmée de
+l'en-tête est corrigée au passage (`var` n'est pas « l'écart-type dans une colonne jumelle », `mean`
+ne nomme aucune queue d'écart-type).
+
+
+### v2.0.1 — Phase 7 — le pied de tableau, un seul gabarit **DONE**
+
+Demandé par `ggfacto` et `formations_stat`, qui butaient sur le même mur : **ce que tabxplor engendre
+ne peut pas être redit par qui sait mieux, et ce qu'un paquet tiers porte ne peut pas être rendu par
+tabxplor.** `mca_interpret()` colorie sur `color = "contrib"` et recevait « contribution to Chi2 »,
+là où un axe factoriel n'a pas de chi² ; faute de pouvoir remplacer le mot, il coupait toute la
+légende, écrivait du texte simple dans `subtext` — perdant les pastilles et les deux registres — et
+en **console** ne pouvait rien couper du tout. Il collait aussi son échelle ×1 ×2 ×5 ×10 à la main
+depuis `get_color_breaks()`, exactement la dérive que le paquet existe pour empêcher.
+
+**Une seule idée : le TEXTE du pied est `subtext`, et `subtext` est un gabarit que `tab()` écrit.**
+Tout ce que tabxplor engendre est un `<placeholder>`, tout ce qu'une personne écrit est une ligne, et
+**l'ordre des lignes est l'ordre du pied**. `get_subtext()` le montre, `set_subtext()` le remplace ;
+supprimer `<legend>` supprime la légende — **en console aussi**, ce qu'aucun argument d'exportateur ne
+sait faire. ⚠ **La règle qui rend tout cela rétro-compatible** : un `subtext` qui ne nomme **aucun**
+placeholder est simplement ajouté au gabarit par défaut, ce que fait une note depuis toujours ; un
+`<…>` inconnu (`<b>`, `n < 30`, `<30 ans>`) passe verbatim et ne revendique rien.
+
+**Le tout est une grille.** `FOOTER_BLOCKS` (`R/tab-footer.R`) déclare la région : une ligne par
+membre, l'ordre des lignes étant l'ordre de lecture, chacune nommant son `<placeholder>`, son `kind`
+(`line` / `note` / `tab` / `inline`), et **ce qu'elle lit**. La colonne `reads` n'est pas décorative :
+elle est vérifiée au chargement contre `TAB_ATTRS` et les attributs `fmt`, et elle **engendre** la
+colonne « pour changer ce qui est dit, utilisez… » de `?tabxplor-footer` depuis `TAB_ATTRS$setter`, au
+lieu de la redire. C'est aussi **le contrat de dégradation** : une ligne est gated sur ce qu'elle lit,
+donc une table qui a perdu ses attributs garde la moitié qui vient des COLONNES (la légende, la clé
+des étoiles) et laisse tomber l'autre — sans un seul `tryCatch` (vérifié : `legend_specs()` passe par
+`tab_get_vars()$col_vars_levels`, dérivé entièrement de l'attribut `col_var` des colonnes).
+
+**Ce qui est engendré est composé au RENDU, ce qu'une personne écrit est figé.** Chiffré contre le
+code : `lang =` sur `tab_md()`/`tab_html()`/`tab_xl()` est un bug déjà corrigé (phase 20h) ; le thème
+change le TEXTE et pas seulement la couleur (une palette de publication raccourcit l'échelle, ajoute
+« Underlined: »/« Italic: », remplace *Uncoloured* par *Unmarked*, et `print_marks` supprime la ligne
+des étoiles) ; terse/prose est un registre par médium ; et un `select()`, un `set_display()` ou un
+`set_color_breaks()` après coup ferait mentir une phrase figée — **c'est pourquoi `set_display()` n'a
+besoin d'aucun crochet de légende**. jamovi y gagne aussi : `theme` et `wrap_*` restent HORS de la clé
+de cache parce que ce sont des arguments de rendu. ⚠ **Rien ne mélange deux langues par défaut** : le
+gabarit stocké ne contient que des placeholders, donc une table construite en français et rendue en
+`lang = "en"` sort entièrement en anglais.
+
+**Le vocabulaire se redit** (`set_legend_words()`, `meta$legend_words`) : le même fold que
+`measure_facts()` applique déjà pour la politique de significativité et pour l'échelle, une couche
+plus loin — donc les pastilles, les deux registres, les palettes de publication, la guide de graphique
+et la console disent les noms de l'appelant sans une seule branche. Une chaîne nue est le `word`.
+⚠ **Nommage seulement** (`MEASURE_WORD_FIELDS`, liste blanche vérifiée à l'écriture) : jamais un fait
+du moteur ni un glyphe d'échelle, parce qu'un attribut de table ne doit pas changer un nombre et
+qu'une colonne `fmt` extraite doit se colorier à l'identique. L'invariant est écrit à l'envers, à côté
+de `MEASURES` : la liste blanche n'est PAS un sous-ensemble des champs déclarés (`lead_over` n'existe
+que comme override), donc ce qui est vérifié est qu'aucun fait du moteur n'y figure. Deux nettoyages
+en découlent : le mot de la référence « vs la moyenne » devient le champ déclaré `ref_word` (une
+branche sur `unit_kind` en moins, et une lecture par échelle : `zscore` dit « vs independence »), et
+`legend_lead_fn()` laisse un tiers fournir `lead_over`/`lead_under` en gabarits `%1$s`/`%2$s`/`%3$s`
+tandis que les leads déclarés restent des closures — une phrase entière par cas, ce dont l'accord
+français a besoin.
+
+**Une note n'est plus un privilège de la régression.** `set_footer_tabs()` prend les deux : un
+`tabxplor_tab` se rend en TABLEAU, **toute autre data.frame en NOTE** — une grille de colonnes
+caractères déjà rendues, dans l'encre d'aparté. `reg_shape_table()` en est devenu un producteur
+(`tab_note()`), et ses quatre émetteurs écrits à la main sont ceux de tout le monde
+(`note_html()`, `note_xl()`, `tx_pipe_table()`), sans le double câblage `tab_is_reg() &&
+get_assumptions()`. ⚠ Ce que la note dit par colonne est **déclaré** (`kind = "markup"/"spark"`) et
+non plus reconnu au nom de la colonne. ⚠ **En console, notes et tableaux subordonnés s'impriment
+AU-DESSUS** : le dernier élément imprimé est l'objet R que l'on peut piper ; en export ils lisent
+sous le pied.
+
+**Six divergences silencieuses, toutes du même défaut** (la région était assemblée en quatre
+endroits), corrigées par construction : la légende imprimée **deux fois** sous un hôte + subordonné
+coloré (et zéro fois en console) — un subordonné rend ce qu'il porte et rien d'engendré (`carried`) ;
+`tab_html()` qui écrasait le titre d'un subordonné ; `tx_with_footer_tabs()` inopérant sur une liste ;
+la table de forme filtrée par `is_tab(tabs)` donc absente en html/md sous un subordonné ; `rd$bars`
+non re-clé au transpose (il disparaît maintenant explicitement — un bar est une échelle par COLONNE,
+et une colonne transposée est un niveau de ligne) ; et les deux arithmétiques de la hauteur du bloc
+en Excel, réduites à `note_xl_rows()`.
+
+**Et la console ne divergeait que d'une chose**, contrairement à ce que le brouillon disait : le
+`theme` n'atteignait que le *renderer*, pas le *builder*, donc sous une palette de publication elle
+perdait les mots de direction et `print_marks` n'y supprimait pas la ligne des étoiles. `lang` n'a
+jamais été cassé (`legend_resolve_lang(NULL)` lit `options(tabxplor.lang)`, qui EST le levier de la
+console), et `legend_style` ignoré en console est un choix documenté — `<legend:terse|prose>` donne
+désormais le contrôle par table sans changer le défaut.
+
+**`TAB_ATTRS`** (`R/tab_classes.R`) : une ligne par attribut de table — `subtext`, `test` et chaque
+champ de `meta` — avec `gloss` (qui engendre la liste de `?new_tab` par `@eval`, déjà périmée),
+`bind` (qui absorbe `meta_bind_rules`, 2 lignes sur 7), `subordinate` (la règle de dépouillement,
+écrite deux fois) et `setter` (que `FOOTER_BLOCKS$reads` dérive). Quatre colonnes, chacune remplaçant
+quelque chose qui existait et dérivait déjà.
+
+**Dettes fermées au passage :** le `" +N more"` non traduit (« cinema selon qualif, sexe +1 more ») —
+un seul `tx_name_list()` remplace `tab_title_names()` et `legend_name_list()`, avec deux axes
+déclarés (`join` : une liste en PROSE prend « et », une ÉTIQUETTE garde ses virgules ; `overflow` :
+un titre compte ce qu'il n'a pas listé, une légende dit « etc. ») → « Régression logistique: cinema
+selon qualif, sexe et age » / « … cinema, selon 4 prédicteurs » ; `reg_title()` reçoit enfin `lang`
+(le seul endroit où deux langues se rencontraient vraiment dans un tableau) ; **les noms de variables
+sont en gras** dans les lignes de légende — un test épinglait explicitement le contraire, il est
+retourné et dit pourquoi (un nom est une étiquette, pas une mesure) ; et `color = FALSE` sous
+`print_marks` n'émet plus les marques sans leur clé (`fmt_cell_suffix()` lit un thème `marks` qui est
+`NULL` quand la couleur est coupée). `?new_tab` ne prétend plus que `set_color_breaks()` écrit
+l'attribut par table.
+
+**Ce que la phase n'a PAS fait, et pourquoi.** `md_plain_pipe()` et `tx_pipe_table()` ne sont pas
+fusionnés : ils répondent à deux questions différentes (une frame qui n'est pas un tableau tabxplor,
+vs une note que le tableau porte), n'ont ni le même padding ni la même bordure, et fusionner aurait
+changé la sortie dégradée pour rien. Pas de `tab_text()` non plus : la prose d'un producteur est figée
+dans sa langue, ce qui est le choix du mainteneur et évite le piège glibc du cache `(domain, msgid)`
+d'un domaine étranger.
+
+**Découpage.** `R/fmt_class.R` 7 353 → 5 928 lignes ; `R/tab-legend.R` (la PHRASE : specs, assembleurs,
+renderer par médium) et `R/tab-footer.R` (la RÉGION : la grille, le gabarit, les trois kinds et leurs
+émetteurs) sont nouveaux. Étape 1 vérifiée byte-identique.
+
+Suite livrée verte : **4 765** (4 702 avant), `_snaps/` **inchangé** de bout en bout. Les 36 fixtures
+`_golden/*.rds` bougent sur le seul attribut `subtext` (vérifié champ par champ contre `HEAD` : 0
+fixture diffère d'autre chose), le gabarit y étant désormais stocké. Traductions : 328 traduites
+(2 msgid neufs, 1 retiré). Deux fichiers de tests neufs, `test-tab-footer.R` (le gabarit, les
+placeholders, la dégradation, **et un bloc de compatibilité CRAN-`ggfacto`-0.3.2**) et
+`test-tab-legend.R` (le vocabulaire, la liste blanche, la survie à `dplyr` et `saveRDS`).
+
+**Le cadre à transmettre** est écrit dans `dev/legend_and_side_tables.md` : la section 9 montre le
+code AVANT/APRÈS que `ggfacto` écrirait (avec les sorties réelles), la section 10 est le texte à
+donner à une session IA dans `~/github/ggfacto/` ou `~/github/formations_stat/`.
+
+
+### v2.0.1 — Phase 7b — le gabarit dit ce que CE tableau dit **DONE**
+
+Deux dettes de la phase 7. (1) Le gabarit stocké décrivait **tous** les tableaux : un croisement simple
+portait `<weight> <model> <interaction>`, trois lignes qui ne peuvent jamais rien dire — or le gabarit
+existe pour qu'on VOIE de quoi le pied est fait et qu'on l'édite, et trois lignes de bruit lui faisaient
+rater sa seule fonction. Pire, `set_subtext(t, "Champ")` **effaçait** le gabarit (l'ajout se faisait au
+rendu), donc `get_subtext()` mentait juste après l'appel censé l'éditer. (2) Les **noms propres** de la
+légende n'étaient pas des pièces : une phrase écrite à la main pouvait reprendre l'échelle (`<breaks>`)
+mais ni le nom de la mesure, ni celui de la référence, ni l'intervalle.
+
+**La règle, une phrase :** *un membre construit sur `meta` n'est nommé que là où son fait existe ; un
+membre construit sur les COLONNES l'est toujours* — parce que `set_color()` colorie après coup un
+tableau qui ne l'était pas. D'où une colonne `default` sur `FOOTER_BLOCKS`, prédicat par ligne, et deux
+grilles qui répondent à deux questions : **`reads` est la porte du RENDU** (ce qu'un tableau dépouillé
+imprime encore), **`default` celle du GABARIT** (ce que les producteurs écrivent). Un prédicat peut
+sur-nommer — le builder n'imprime alors rien — jamais sous-nommer.
+
+⚠ **Deux pièges vérifiés avant d'écrire une ligne, et c'est eux qui ont fixé la conception.**
+(a) `reg_spec()` ne porte **pas** de `call` : le dossier du modèle est attaché en QUEUE de `tab_reg()`
+(`set_reg_call()`), bien après le `new_tab()` de `reg_finalize()`. Un gabarit calculé là supprimait
+`<model>` de **toute** régression, et `<weight>` avec (une régression range son poids dans ce dossier,
+pas dans `vars`) — et **aucune fixture `_golden` ni aucun snapshot ne rend un pied de régression**,
+donc la garde « les snapshots n'ont pas bougé » était vide. Le gabarit s'écrit donc en **queue de chaque
+producteur, sur l'objet fini** (`leaf_finish()` après le tampon d'inférence, la queue d'assemblage de
+`tab()`, `tab_reg()` après `set_reg_call()`) : 5 sites → 3, et le prédicat de `<model>` est `tab_is_reg()`,
+jamais `reg_call()`. (b) Normaliser dans `new_tab()` aurait été plus court mais il est sur le chemin de
+reconstruction dplyr (`tab_restore()`), et 18 assertions de `test-tab-classes.R` interdisent précisément
+qu'un verbe MUTE `subtext`. `new_tab()` reste un constructeur bête.
+
+**Trois pièces de plus, et la légende terse devient exprimable dans le langage du gabarit** :
+`<measure>` (le nom de la mesure, dans les mots de `set_legend_words()`), `<ref>` (sa référence telle que
+la forme compacte la met entre parenthèses ; `<ref:noun>` le nom nu) et `<method>` (l'intervalle).
+`"<measure> (<ref>): <breaks>"` rend **exactement** `<legend:terse>` — épinglé par un test, en anglais
+(le français met des espaces autour du deux-points, ce qu'un littéral ne peut pas savoir : c'est
+justement ce que `set_legend_words()` évite). `<measure>` ne demande aucune résolution (l'appel de
+`legend_tokens_terse()` mot pour mot) ; `<ref>` et `<method>` la demandent et la font eux-mêmes, dans le
+`tryCatch` de `fi_spec()`, donc `<breaks>` et `<cols>` ne paient rien.
+
+**⚠ La portée gettext était hissée à moitié.** `new_footer_ctx()` hissait la VALEUR de `lang`, pas la
+PORTÉE : les jetons inline n'en ouvraient aucune, donc `gettext("etc.")` de `<cols>` et les mots d'effet
+lus par `legend_specs()` répondaient dans le `LANGUAGE` ambiant. La boucle de `tab_footer_streams()` est
+maintenant enveloppée une fois, et `with_legend_lang()` est **ré-entrant** (drapeau interne), donc les
+appels imbriqués des builders deviennent gratuits — quatre `flush_gettext_cache()` par builder évités,
+et rien à supprimer.
+
+**Un nom pour la référence, et la fin d'un silence.** `ref` rejoint `MEASURE_WORD_FIELDS` et nourrit les
+deux formes : la préposition reste traduite au rendu (`vs` / `p. r. à`), le nom est celui de l'appelant.
+Le poser **efface** la paire déclarée par la mesure (`w["ref_word"] <- list(NULL)`, que `modifyList()`
+supprime — `w$ref_word <- NULL` retirerait l'élément et ne ferait rien). `ref_word` / `ref_phrase`
+restent pour le cas où les deux noms diffèrent vraiment, qui est `contrib` lui-même (terse dit *vs the
+mean*, prose dit *independence*). ⚠ Et surtout : ces trois champs ne sont lus que là où
+`ref_kind == "indep"`, c'est-à-dire **contrib seul** — partout ailleurs la légende nomme la référence que
+le tableau MONTRE (un niveau, la ligne Total), qu'aucun mot ne peut redire. `set_legend_words(diff =
+list(ref_word = ...))` était donc **accepté et silencieusement ignoré depuis toujours** : c'est refusé
+maintenant, en nommant pourquoi (`measure_ref_worded()`).
+
+**Quatre restes de la phase 7, fermés.** (1) `want_legend` était calculé **trois** fois, de trois façons,
+et celle d'Excel n'avait pas le terme `color_cols` (seule la porte de `legend_specs()` la sauvait) : il
+est décidé une fois par tableau dans `tab_export_prep()` (`rd$want_legend`), et `prep$meta$color_legend`,
+stocké et jamais lu, disparaît. Au passage `tab_md()` ne passait pas du tout `color_legend` à la prep.
+(2) `fp_method_line()` (plots.R) appelait `legend_specs()` et `legend_resolve_spec()` à la main : un
+lecteur partagé, `legend_method_phrases()`, sert le jeton `<method>` et lui — ⚠ le `ucfirst` et le
+`paste(collapse = "; ")` restent dans `fp_method_line()`, dont le titre d'axe rogne la clause de
+confiance à la regex. (3) **La septième divergence de l'espèce que la phase 7 chassait** : en console un
+tableau subordonné passait par `tab_pipe()` avec `subtext = FALSE` et perdait donc les lignes qu'il
+PORTE, là où md/html le rendent en `host = FALSE` et les gardent ; il est maintenant marqué
+(`tx_mark_subordinate()`) et rendu avec son pied, donc la règle `carried` décide dans les cinq médias.
+(4) `tab_title_names()` rejoint `tx_name_list()` dans `R/tab-footer.R` (c'était un aide-titre logé dans
+`tab_xl.R` et utilisé par `tab_reg.R`) et `reg_footer_plan()` devient `reg_test_rows_plan()` — « footer »
+ne doit désigner qu'une chose.
+
+**Une fusion garde toutes ses lignes.** `tab_compact()` prenait `subtext` du membre 1 alors qu'il unit
+les `test` de tous : avec l'élagage, un gabarit de membre 1 sans `<weight>` aurait supprimé une ligne que
+les tests fusionnés portent. Un seul `subtext_bind()` — union, placeholders re-triés dans l'ordre de la
+grille, lignes de l'utilisateur dans le leur — sert `tab_compact()` et `tab_bind_attrs()`, et il est
+**déclaré dans `TAB_ATTRS$bind`** : la colonne devient vraie pour les deux lignes `attr` et plus
+seulement pour les champs de `meta` (`test` y déclare son `vec_rbind`).
+
+⚠ **Un piège de génération de doc corrigé au passage** : les lignes que `footer_blocks_rd()` rend
+OUVRENT sur une balise roxygen, donc roxygen les relit comme du roxygen et échappe le `%` lui-même — un
+`esc()` maison produisait `\\%` et imprimait la contre-oblique. Il est supprimé, et le contraire
+(écrire `\\%`) reste vrai là où un `@eval` est inséré en Rd brut (`R/tab-args.R`). `test-non-ascii.R`
+verrouille les deux.
+
+**Vérification.** Sortie **inchangée octet pour octet** : `_snaps/` intact de bout en bout, et les 36
+fixtures `_golden/*.rds` vérifiées champ par champ contre `HEAD` — **36 sur 36 identiques** une fois
+`subtext` neutralisé, seules `w_weighted` et `n_mean_w` gardant `<weight>`. Suite livrée verte :
+**4 790** (4 765 avant, dont un bloc neuf qui est la garde que la suite n'avait pas : une régression
+nomme `<model>`, une régression pondérée `<weight>`, une régression à `tab_vars` colorée sur
+`between_groups` `<interaction>`). Suite `dev/tests/` verte (**5 899**) après mise à jour des trois
+appels au nom renommé. Traductions : aucun msgid neuf (`"vs %s"` existait déjà, traduit) ; `po/` et
+`.pot` régénérés pour les numéros de ligne, `.mo` identique.
+
+**Ce que la phase n'a PAS fait, et pourquoi.** Les mots de la légende **ne rentrent pas dans la chaîne**
+du gabarit (`<legend:contrib=…>`) : aucune validation, aucune complétion, aucune liste blanche, aucune
+traduction au rendu, et la syntaxe meurt sur les `:`, `>` et `=` que contient une vraie légende
+française — en plus de fusionner deux des trois boutons que le guide sépare (disposition / vocabulaire /
+contenu). `set_legend_words()` reste la route ; les trois jetons inline sont le barreau en dessous.
+Et `<note>` / `<tab>` n'ont toujours pas de jeton : html met les lignes de pied dans `<tfoot>` et les
+notes après `</table>`, Excel rend un tableau subordonné comme une FEUILLE — le gabarit ne pourrait donc
+jamais les ré-ordonner, seulement les supprimer. Il n'y a toujours aucun moyen, par tableau,
+de n'imprimer **rien** : `subtext = FALSE` des exportateurs reste le coup unique.
+
+### v2.0.1 — Phase 7c — une légende nomme ses colonnes comme l'en-tête **DONE**
+
+**Là où une légende nomme les COLONNES, elle disait le nom brut du tibble.** Suite verte : **4 797**
+(4 790 avant). Un `col_var` portant plusieurs lignes de légende fait passer le préfixe du bandeau
+aux colonnes (`name_by_col`, `legend_group_by_body()`'s caller) — et il imprimait `coord_Axe 1,
+coord_Axe 2` alors que l'en-tête montre `coord` sous un bandeau `Axe 1`, `tab_col_var_header()`
+retirant le suffixe `_<col_var>` qu'un producteur ajoute pour garder ses noms uniques. La légende
+nommait donc une colonne que le tableau ne montre pas — l'inverse de sa propre règle.
+
+`tx_strip_col_var_suffix()` (`R/tab-export-prep.R`, à côté de `tx_strip_outcome_suffix()`) applique
+le retrait de l'en-tête ; `legend_specs()` porte le résultat en `col_label`, que la ligne de légende
+et `<cols>` lisent tous deux. ⚠ **Par `tx_unwrap_text()`**, pour la raison que `tab_col_var_header()`
+énonce déjà : le NOM a été réécrit par `tab_wrap_text()` quand l'attribut `col_var`, lui, est resté
+brut. Un nom qui ne finit pas par son `col_var` — le `Model_OR` d'une régression, un libellé de
+modalité — est intact, et la suite entière le confirme.
+
+Signalé par `ggfacto`, dont la convention `<statistic>_<col_var>` rendait le cas visible dès que la
+légende engendrée revenait sous ses tableaux d'AGD (sa phase 1h).
+
+⚠ **Relevé au passage, et non traité** : les six topics du cadre de pied — `tabxplor-footer`,
+`set_subtext`, `set_legend_words`, `tab_footer_text`, `tab_note`, `set_footer_tabs` — ne sont dans
+aucune section `reference:` de `_pkgdown.yml`. Ils n'apparaîtront donc pas à l'index du site, et
+`pkgdown` avertira qu'ils ne sont pas référencés.
+
+
+### v2.0.1 — Phase 9 — la barre de données : son échelle, et son encre **DONE**
+
+**Le cas d'usage : l'éboulis d'une AGD.** `ggfacto::mca_interpret()` fait suivre chaque tableau-résumé
+d'un tableau des valeurs propres, et la colonne `% variance` y portait une barre par `set_bars()` —
+appel retiré (sa phase 1w-ii) parce que l'axe 1 d'une ACM, à 9,9 % de l'inertie, recevait
+`--tx-bar:100%`.
+
+**L'échelle ne change pas, et c'est une décision.** Un plafond à 100 % ne montrerait rien là où le
+premier axe pèse 9,9 % : la référence reste **le plus grand des cellules de données de la colonne**.
+Ce qui compte est ailleurs, et c'est ce que la phase énonce : **une seule référence par colonne**, sans
+quoi deux barres ne se comparent pas. Le mot-clé `"total"` de l'esquisse est abandonné — mesuré dans
+`gda_eig_tab()`, la ligne Total de `% variance` porte la somme des axes **gardés** (34,1 % sous un `ncp`
+tronqué), donc il n'aurait pas même servi le cas qui ouvre la phase, et il aurait fallu trancher entre
+plusieurs lignes Total.
+
+**`set_bars(x, cols, max = NULL)`** rend ce plafond énonçable — pour lire deux tableaux l'un contre
+l'autre, et parce qu'Excel ne peut dessiner juste qu'avec des bornes épinglées. `meta$bars` devient un
+**vecteur numérique nommé** : nom = la colonne, valeur = le plafond, `NA` = « le plus grand ». La
+grammaire est celle de la maison (non nommé = le repli, recyclé ; nommé = cette colonne), le plafond est
+dans l'unité **stockée** (`max = 1` sur un pourcentage = 100 %), et `tab_bar_ceilings()` relit un champ
+écrit avant la phase — un vecteur de NOMS — comme « aucun plafond énoncé », donc un tableau sauvegardé
+dessine encore ses barres. ⚠ **Le plafond résolu voyage en ATTRIBUT du vecteur de fractions** et non en
+second membre du modèle de rendu : `bars` est ré-clé après `tab_wrap_text()` par `follow_wrap()`, et une
+seconde liste clé par nom serait un second endroit à ré-clé — le piège même que l'en-tête du fichier
+signale. Un objet, une clé.
+
+**L'encre : la barre devient un élément.** Un `linear-gradient` ne s'arrondit pas, donc un `::before`,
+`isolation:isolate` + `z-index:-1` la posant **au-dessus** du fond de la cellule et **sous** ses
+chiffres (le survol de ligne, peint hors de ce contexte, se lit toujours) : bordure `1px` à pleine
+force, fond au mélange 30 % (18 % sur papier), `border-radius:3px`. ⚠ **Le `.o3` sombre (`#b3cffd`)
+n'est pas utilisé, et c'est ce qui décide de la forme** : les fonds sombres sont des **panneaux clairs**,
+pas des teintes, et un chiffre à cheval sur le bord d'un panneau ne peut pas avoir d'encre — `on_fill`
+tranche pour une cellule entière, jamais pour la moitié d'une. Le mélange dit pourtant le souhait
+exactement : `#0267c7` à 30 % sur blanc donne **#B3D1EE** contre **#B2D0F8** pour `.o3` (10/255 d'écart,
+sur le seul canal bleu), la bordure à pleine force EST `.p3`, et en sombre le même mélange fonce
+(#394C6B) au lieu de virer au panneau.
+
+**Et l'encre a désormais une source pour la colonne qui n'est pas colorée.** `--tx-bar-ink` vaut
+`currentColor` sur une cellule qui porte une couleur — la barre s'accorde à la nuance d'à côté et un
+écart garde son sens de lecture — et un **`accent`** déclaré dans `tx_chrome_hex()` partout ailleurs,
+qui est le cas ordinaire (une colonne à barres est un comptage ou une part que personne ne gradue).
+L'accent est le 3ᵉ barreau de la rampe haute lu dans le magasin **vivant** (`tx_accent_hex()`), donc
+`set_color_palette()` le déplace, et il est noir sous une palette de publication. La sélection est le
+`:not(.p1,…,.m4)` que la feuille construit déjà. ⚠ Une barre de longueur nulle ne reçoit plus ni classe
+ni style : sa bordure aurait dessiné un trait sur rien.
+
+**Excel dessine enfin la barre** (dette de la phase 6) : un `dataBar` par colonne, sur ses seules lignes
+de **données**, aux bornes `cfvo type="num"` **épinglées** sur le plafond que la prep a résolu — les
+bornes automatiques d'Excel liraient les lignes Total que la barre html exclut, et les deux médias
+diraient deux longueurs sous le même chiffre. ⚠ `xlb_databar()` appelle la **méthode R6**, pas
+`wb_add_conditional_formatting()`, qui clone le classeur et jetterait la règle. ⚠ **Une seule porte,
+énoncée une fois** : Excel dessine à partir du nombre qu'il DÉTIENT, donc la barre n'est écrite que si
+ce nombre est celui que la barre mesure — ce qui exclut une valeur négative (le html lit une magnitude,
+un `cfvo` ne le peut pas) et une colonne multiplicative (la cellule porte le pli signé) ; sinon rien,
+et un `tx_inform_once()` clé sur la colonne. ⚠ Excel n'a qu'une couleur par barre : l'aplat y est
+l'accent plein là où le html pose une teinte sous une bordure — même encre, idiome d'Excel.
+
+**Un défaut trouvé en chemin.** `tx_print_html()` écrivait `getOption("tabxplor.print") %in% …`, qui
+vaut `logical(0)` sur une option absente et arrête le `if`. `.onLoad()` sème l'option, mais un paquet
+qui n'atteint tabxplor que par `tabxplor::` ne charge pas son *namespace* : `library(ggfacto)` puis le
+premier `print()` d'un `tab()` plantait. `isTRUE()` suffit, et un test le tient.
+
+Suite livrée verte : **4 816** (4 797 avant). `_snaps/golden.md` accepté — 128 lignes, toutes la
+règle de la barre, vérifiées une par une ; les 36 fixtures `_golden/*.rds` ne bougent pas, aucun
+nombre ne changeant. Dans `dev/tests/`, l'inventaire des `width:` de la feuille gagne celui de la
+barre — une longueur posée sur un `::before` absolu, qui ne dimensionne donc rien.
+
+⚠ **Relevé au passage, et non traité** : `set_bars` / `get_bars` ne sont dans aucune section
+`reference:` de `_pkgdown.yml`, comme les six topics du cadre de pied relevés en phase 7c.
+
+### v2.0.1 — Phase 9b — la barre de données : sa rainure **DONE**
+
+Une barre sans rien derrière ne dit pas jusqu'où elle irait : à 9,9 % on lit une tache, pas une part.
+Elle est donc **deux pseudo-éléments empilés** — la **rainure** (`::before`, classe `tx-bar`) : toute
+la largeur de la cellule, à angles droits, sans bordure, et **la barre** (`::after`, classe
+`tx-bar-on`) : sa longueur, arrondie, bordée. Un élément n'a qu'un fond, d'où deux ; l'ordre de peinture
+est celui de l'arbre à z-index égal, donc la barre couvre la rainure sans une seconde couche, et le
+couple reste sous les chiffres.
+
+**La rainure ne porte aucune mesure** : c'est `track`, une chrome ALPHA — `rgba(0,0,0,.07)` en clair,
+`rgba(255,255,255,.07)` en sombre, `rgba(0,0,0,.05)` sur papier — donc une seule déclaration assombrit
+une page blanche et éclaircit une page sombre, et le survol de ligne se lit toujours au travers. La
+barre y gagne une bordure de **2 px** et un fond **plus transparent** (14 % / 14 % / 10 %) : mesuré,
+elle passe de #B3D1EE à **#CCDAE8** en clair (plus claire) et de #394C6B à **#3A4456** en sombre (plus
+sombre), la rainure sous elle relevant le sol de ce que dit l'alpha.
+
+⚠ **`box-sizing:border-box`** : la bordure est DANS la longueur, sans quoi une barre pleine déborderait
+sa rainure de deux fois sa bordure et une très courte ne serait que bordure. ⚠ **Deux classes, parce
+qu'une rainure et une barre sont deux faits** : une valeur nulle garde sa rainure — la colonne
+paraîtrait autrement avoir perdu une ligne — et n'a pas de barre, dont la bordure seule dessinerait un
+trait sur rien. Excel est inchangé : un `dataBar` a sa rainure à lui.
+
+Suite livrée verte : **4 864**. `_snaps/golden.md` accepté — 128 lignes, toutes la règle de la barre.
+
+### v2.0.1 — Phase 10 — noms de col_vars plus compacts dans les exports **DONE**
+
+Demandé par `ggfacto` et `formations_stat`. Mesuré : un tableau `levels = "first"` sur cinq col_vars
+d'un même préfixe écrivait cinq en-têtes de 21 caractères au-dessus de colonnes larges de 4, et **rien
+ne les enveloppait** ; en markdown la même ligne cassait l'alignement des pipes.
+
+**La clé était ailleurs, et elle explique quatre défauts d'un coup : l'export RENOMMAIT les colonnes.**
+`tab_wrap_text()` réécrivait `names(tab)` (U+202F par espace, un `<br>` à chaque coupure), donc tout
+fait par colonne clé sur un nom devenait périmé — `follow_wrap()` rattrapait `bars` et `emp_tips`, et
+ce qu'il ne portait pas (`name_col`, `tab_vars`, les clés de `vname_plans`) cassait **en silence** :
+c'est le `rowspan` perdu par une colonne d'étiquettes nommée `"Axis label"`, et la rotation
+silencieusement abandonnée. Le même renommage obligeait à six `tx_unwrap_text()` défensifs et à une
+contrainte permanente (miroiter le jeu de coupures dans deux fonctions), faisait **perdre son
+enveloppement** à un en-tête de niveau dès que le suffixe `_<col_var>` était retiré (la ligne
+réécrivait la sous-chaîne *dé*-enveloppée), et laissait le nom de span sans propriétaire — donc jamais
+enveloppé.
+
+**L'export n'enveloppe plus que les VALEURS.** `tx_wrap_labels()` est la moitié « valeurs » de
+`tab_wrap_text()` (la fonction publique est inchangée, vérifié identique sur 18 combinaisons
+d'arguments) ; l'enveloppement d'un en-tête est désormais une **étiquette du modèle de rendu**,
+décidée une fois en queue de `tab_col_var_header()` — qui rendait déjà les quatre vecteurs
+positionnels que chaque backend lit. `names(tab)` reste brut de la prep aux backends,
+`follow_wrap()` disparaît, et `tx_unwrap_text()` cesse d'être une défense : il ne subsiste que là où un
+enveloppement **déjà fait** doit être défait — celui que l'**utilisateur** a appliqué avant d'exporter
+(la première ligne de l'en-tête, la clé de `bars`, le retrait de suffixe de la légende), ou celui de la
+prep elle-même quand une colonne de noms est ré-enveloppée à la largeur de son bloc.
+
+**Une colonne d'étiquettes s'identifie par sa POSITION.** `tab_label_order()` rend un vecteur d'entiers
+nommé, `tab_label_runs()` indexe par position, et `label_cols` / `label_runs` / `vname_plans` sont
+**parallèles** : un consommateur les parcourt par indice (html, Excel, md, le transpose), un nom est ce
+qu'il imprime et jamais ce qu'il cherche. ⚠ `tab[[""]]` vaut `NULL` pour un tibble *même* quand une
+colonne porte ce nom — c'est ce qui produisait `replacement has length zero`. Mesuré contre `HEAD` :
+`"Axis label"`, `" "` et `"  "` perdaient tous leur `rowspan` (silencieusement) ; les trois le gardent.
+`rd$ann`, `rd$bars`, `rd$empirical_tips` et `rd$bold_cols` restent clés par nom — c'est sans risque une
+fois les noms stables, et les convertir n'achèterait rien.
+
+**La cascade de compaction** (`tab_span_labels`). Le **budget** d'un span est ce que ses propres
+colonnes lui laissent : la somme, par colonne, de son en-tête de niveau ou de son tag d'unité — le plus
+large des deux — plus `TX_HEAD_GAP` par frontière. Un nombre, en caractères, que tous les médias lisent
+(`wrap_cols` est déjà une règle en caractères). Puis, par span, la première qui passe : le nom entier ;
+le nom enveloppé au budget tant qu'il tient en `TX_SPAN_LINES` lignes ; le nom élidé de son préfixe ; le
+plus court des deux **tenu à `wrap_cols`** (15 par défaut) — la largeur que respecte tout autre
+en-tête —, et le débordement seulement là où même elle est inatteignable à une couture. Les deux
+gardes de ce dernier barreau comptent : un nom déjà sous `wrap_cols` est laissé tel quel, et un nom
+dont le bloc est assez large n'y arrive jamais. Mesuré : `MUS_CONCERT_CLASSIQUE` passe de 21 colonnes
+de large à `MUS_CONCERT_ / CLASSIQUE`. ⚠ **Un nom de span n'est jamais coupé en plein
+mot** : `tx_wrap_name(hard = TRUE)` respecterait n'importe quelle largeur, mais un en-tête « CONCER /
+T_ROCK » est pire que le débordement *et* pire que l'élision qu'il aurait supplantée — d'où un candidat
+dont le plus large segment excède le budget qui ne « tient » pas du tout. C'est ce qui envoie un bloc
+étroit vers l'élision et laisse au premier bloc son nom entier, seulement enveloppé.
+
+**L'élision** (`tx_elide_prefix`, `R/utils.R`, à côté de `tx_name_atoms()` dont les atomes portent déjà
+leur séparateur). Le préfixe en vigueur est le préfixe commun avec le nom **précédent** ; le nom entier
+revient dès qu'il change — s'allonge, se raccourcit ou disparaît — donc le lecteur a toujours le
+préfixe courant sous les yeux. Vérifié sur la séquence imbriquée de la demande :
+`MUS_CONCERT_CLASSIQUE | _ROCK | _JAZZ | MUS_FREQ | _SUPPORT_VYNILE`. Refusée sous 3 caractères de
+préfixe, et refusée si le préfixe ne finit pas sur un séparateur (une coupure camelCase ne laisserait
+aucune marque : `musConcertRock` → `Rock`). ⚠ **Elle ne se déclenche jamais tant qu'il y a de la
+place** — colonnes larges (`display = "{pct} (n={n})"`), ou un col_var qui garde tous ses niveaux et
+fusionne donc assez de colonnes, les noms reviennent entiers et non enveloppés. C'est ce qui la rend lisible, et c'est le seul garde-fou possible contre son défaut
+propre : `_ROCK` ne dit pas **où** le nom précédent a été coupé. html tend le nom entier en `title=` ;
+aucun autre médium ne le peut. Markdown, qui ne peut porter aucun saut de ligne, n'a que l'élision — et
+c'est justement la seule compaction qu'une cellule de pipe table sait utiliser.
+
+**Une rotation doit ÉCONOMISER de la largeur — c'est toute la règle**, et la clause « une seule ligne
+tournée » n'en était que le cas particulier, qui mettait hors de portée tout titre plus long que
+~1,75 × la hauteur du bloc. Une ligne tournée coûte à la colonne environ un caractère : un nom tourne
+quand il lui faut moins de lignes tournées que la largeur qu'il imposerait autrement, et `chars`
+couvre désormais ce compte. ⚠ Tourné, un nom s'enveloppe **souple et sans retrait** (`tx_vname_wrap`) :
+un débordement vertical ne coûte qu'un peu de hauteur de ligne, là où un débordement horizontal
+élargirait le tableau, et un retrait « la suite est en dessous » ne ferait que décaler chaque ligne
+tournée. ⚠ **La capacité verticale est MESURÉE par médium, et les deux diffèrent** : un bloc de 5
+rangs tient ~14 caractères tournés en html, ~10 en Excel — le rapport de la hauteur d'un rang à
+l'avance d'un glyphe tourné n'est pas le même dans un navigateur et dans un classeur. `TX_VERT_CHARS_PER_ROW`
+est donc un vecteur nommé par backend (`kable` 3.0, `xl` 2.2) et le plan se calcule contre le backend
+exporté. `Axe 1: 9.9% of variance (mod. 57%)` tourne en **trois** lignes en html
+(`Axe 1: 9.9% / of variance / (mod. 57%)`, colonne large de 3 au lieu de 13) et en quatre en Excel
+(`HEAD` : ne tournait pas du tout ; le premier calibrage, à 1,75, en donnait six trop courtes).
+
+**Un `.` entre deux chiffres n'est pas une couture** (`tx_name_atoms`), pour la raison que la fonction
+donne déjà de `-` et `/` : c'est une virgule décimale, et « 9.9% » coupé là se lit comme deux nombres.
+Trouvé en calibrant ce qui précède.
+
+**Le bandeau des noms de col_var en Excel** est un libellé SUR les colonnes, pas un de leurs en-têtes :
+il passe en corps 8 (`XL_SPAN_SIZE`, comme la ligne d'unité), **sans gras**, et **toujours enveloppé** —
+Excel n'ajuste jamais la hauteur d'une cellule fusionnée, donc sans cela un nom plus long que son bloc
+était simplement coupé. La hauteur de ligne se mesure dans la fonte du bandeau, les largeurs étant en
+caractères de la fonte de base.
+
+**Le tag d'unité** : c'est une édition de grille, pas un mécanisme neuf — la phase 6 avait déjà posé la
+colonne `prefix` de `DISPLAY_TOKENS`. La règle énoncée : **`prefix = TRUE` seulement là où le jeton se
+mesure dans la base propre de la colonne.** `ctr` (une part du chi² du sous-tableau, identique en
+`"row"`, en `"col"` ou en comptages), `resid` (un score z), `pvalue` et `gof`/`gof_warn` (une
+probabilité, un N/R²/AIC) passent à `FALSE` ; `ci`, `moe`, `diff`, `ratio`, `or`, `odds`, `coef`, `obs`
+et `gap` gardent le leur, un intervalle sur un pourcentage de ligne étant bien en points de pourcentage
+de ligne. Le **découplage** tag/jeton demandé en variante est refusé : la ligne d'unité dit ce que le
+nombre en dessous CONTIENT, et ce que la couleur GRADUE est le travail de la légende, qui le dit déjà.
+
+**`tab-steps-legacy.R`** était pire que la note : `fmt_kind_label()` REND `"row%"`, donc `ref` ne
+faisait rien sur toute table de pourcentages (mesuré contre `HEAD` : `diff` jamais écrit, `color`
+jamais posée) et sur une table **mixte** le `switch` retombait sur `NULL` dans `set_diff()`. Corrigé
+comme `tab_ci()` huit lignes plus bas — les faits déclarés (`get_pct_type()` / `fmt_var_kind()`), que
+la docstring de `fmt_kind_label()` désigne elle-même. ⚠ `%in%` **perd les noms**, donc `ifelse()` rendait
+un vecteur anonyme et `type[[cur_column()]]` sortait des bornes : les noms sont reposés explicitement.
+C'est une correction de bug, mais **c'est un changement de sortie** sur un chemin déprécié exporté.
+
+**Deux relevés fermés.** `_pkgdown.yml` gagne une section « What is written under a table »
+(`tabxplor-footer`, `set_subtext`, `set_legend_words`, `tab_footer_text`, `tab_note`,
+`set_footer_tabs`, `set_bars`) et `tab_pipe` rejoint les exports — les huit topics étaient absents de
+l'index depuis les phases 7c et 9 (vérifié : tous résolvent, aucun doublon). `dev/french_glossary.md`
+se contredisait — ligne 37 « espace fine », ligne 174 « espace ordinaire, c'est ce que les assembleurs
+émettent et ce que les tests attendent » : la prescription est alignée sur la réalité, l'espace reste
+ORDINAIRE (décision du mainteneur), et `fi_method()` cesse d'être le seul joignant à ne pas brancher
+sur la langue.
+
+**Un défaut préexistant corrigé au passage** : `meta$bars` est clé par un nom de colonne, et un
+`tab_wrap_text()` **de l'utilisateur** avant l'export le rendait périmé (`follow_wrap()` ne suivait que
+l'enveloppement de l'export). La prep rapproche maintenant par `tx_unwrap_text()`. ⚠ Irrécupérable si
+l'utilisateur enveloppe assez étroit pour couper en plein mot : une coupure sans couture dessous
+redevient une espace, que nul ne distingue d'une espace d'origine — noté à côté de `tx_unwrap_text()`.
+
+Suite livrée verte : **4 857** (4 816 avant ; recalibrage vertical et bandeau Excel revérifiés en ciblé, 640 assertions sur export-prep / xl / html / md / classes / utils / golden) ; suite `dev/tests/` verte (**5 901**) après mise à jour
+de la seule assertion périmée (`tab_label_runs` y était appelée avec des NOMS, en court-circuitant
+`tab_label_order()`). `_snaps/` **inchangé** et les 36 fixtures `_golden/*.rds` intactes de bout en bout — les six étapes de code sont passées sans déplacer une seule
+sortie, aucune fixture ne portant un nom de col_var assez large pour déclencher la cascade. Tests
+neufs dans `test-tab-export-prep.R` (position, élision, budget, cascade, rotation multi-lignes, bars
+après un wrap utilisateur), `test-tab-display.R` (le tag d'unité) et `test-tab-steps-legacy.R`
+(`ref` écrit enfin sa différence).
+
+**Ce que la phase n'a PAS fait, et pourquoi.** Pas de bandeau imbriqué (`MUS_CONCERT` au-dessus de
+`CLASSIQUE | ROCK | JAZZ`) : il serait sans ambiguïté, mais il ajoute une quatrième bande d'en-tête à
+quatre backends, dont markdown qui simule déjà ses lignes d'en-tête en lignes de corps, et transforme
+« l'en-tête est trois lignes » en structure de profondeur variable. Pas d'unification des largeurs
+Excel avec le budget : Excel mesure de l'**encre** (ratios de police, gras, division par le nombre de
+lignes), le budget compte des **caractères** — les forcer dans une seule fonction serait une fausse
+unification. Et `tab[[""]]` reste impossible : `dplyr::select()` refuse un nom vide bien avant
+`tab_label_runs()` ; c'est une contrainte de tibble, et l'erreur qu'elle rend est désormais claire et
+précoce là où celle de `tab_label_runs()` ne l'était pas.
+
+
+
+### v2.0.1 — Phase 11 — l'encre d'une ligne de résumé **DONE**
+
+Demandé par `ggfacto` : les deux lignes de résumé de `HCPC_tab()` (`% of population`, `n`) sortaient
+en gris, l'encre qui dit « cette cellule aurait pu être graduée et ne l'est pas », alors qu'elles
+portent ce que le lecteur va chercher en premier. Mesuré : le défaut est celui de tabxplor, pas de
+`ggfacto` — sous `tab(pct = "col", add_pct = TRUE, test = TRUE)` les lignes `n`, `pct`, `pvalue` et
+`gof` sortent toutes `#949494`, et la ligne `pvalue` sort **en deux gris** (`#949494` dans les
+colonnes colorées, `#444444` dans la colonne d'effectifs).
+
+**La cause : la règle d'ancre ne connaissait pas les lignes.** `fmt_col_ann()` posait deux
+questions — cette cellule est-elle un total ou une référence, sa COLONNE déclare-t-elle une couleur —
+et rien d'autre. Trois conséquences, toutes mesurées. (1) La règle était **écrite deux fois**, dans
+`fmt_col_ann()` et à la main dans la console, dont le commentaire revendiquait pourtant la parité.
+(2) Deux **rustines** de `tab_export_prep()` re-dérivaient déjà la moitié de la réponse manquante :
+celle des lignes de pied lisait les jetons d'AFFICHAGE réduits par `&`, donc **une seule colonne
+d'effectifs la mettait en échec** — `rd$footer_rows` était **vide sur tout croisement** et la règle ne
+tirait que sur les régressions ; celle des lignes `n` lisait le bon vocabulaire, pour une valeur sur
+sept. (3) `ROW_KINDS` était un simple vecteur de caractères, alors que l'en-tête de son propre fichier
+dit que les lignes « se décrivent elles-mêmes ».
+
+**Un seul fait déclaré, une seule colonne : `graded`.** Une ligne graduée (`data`, `total`) porte des
+ÉCARTS que le moteur de couleur gradue : une cellule non colorée y **recule** vers le gris, parce que
+« pas de couleur » y veut dire « pas d'écart à lire », et sa cellule de référence avance, en encre
+pleine et en gras. Une ligne non graduée (`n`, `pct`, `pvalue`, `gof`, `blank`) **énonce** un nombre :
+une cellule non colorée n'y dit rien du tout, donc elle garde l'encre du tableau quoi qu'ait fait la
+graduation, et la structure ne la met jamais en gras — une couleur étant la seule emphase qu'elle
+garde (le rouge d'un p non significatif). ⚠ **Une colonne et non deux** (`anchor` + `bold`) : mesurées
+contre les sept clés elles sont complémentaires, c'est-à-dire un fait écrit deux fois. Encre et
+graisse sont une seule décision — cette ligne prend-elle part à la graduation ?
+
+⚠ **`total` reste GRADÉ** (décision du mainteneur) : sous `pct = "row", ref = "first"` la ligne Total
+EST un écart à la ligne de référence et doit griser là où elle n'est pas significative, et tous les
+exports la nomment déjà par la bordure horizontale au-dessus d'elle. Son encre pleine sous
+`ref = "tot"` vient de ce qu'elle est la RÉFÉRENCE. Conséquence mesurée : **aucune ligne Total ne
+bouge nulle part**.
+
+`fmt_row_look()` (`R/row-model.R`) est **toute** la règle d'ancre, et elle a exactement deux
+lecteurs : `fmt_col_ann()` pour les exports, `pillar_shaft.tabxplor_fmt()` pour la console — qui
+cessent ainsi de pouvoir dire deux choses d'une même cellule. Le champ `ann$keep_black` devient
+`ann$anchor` : c'était un faux nom depuis le thème sombre, où la valeur posée est `theme_cols$text`,
+un blanc cassé.
+
+**Trois suppressions.** La mutation de `ann` des lignes de pied, le dé-graissage des lignes `n`, et
+l'un des deux `setdiff` de `bold_rows`, réduits à un seul. L'exception `gof_warn` part avec : sur une
+cellule marquée le hex de son palier gagne dans `font` et sa classe gagne en html de toute façon, donc
+elle ne jouait que pour un contrôle marqué dans une colonne sans mesure de couleur — vérifié, la suite
+ne bouge pas. ⚠ **`footer_rows` reste, et garde sa dérivation par jetons d'affichage** : il a un
+second métier sans rapport, dire où le bloc d'ajustement d'une régression tire son filet de 2 px ; le
+re-dériver du `row_kind` aurait posé ce filet au-dessus de chaque ligne `add_pct` d'un croisement, là
+où `tot_block` en trace déjà un. Son commentaire dit désormais ce qu'il est et ce qu'il n'est pas.
+
+**Deux consolidations du même défaut.** `tab-tooltip.R` : `data_row` était le littéral
+`c("data", "total")`, ensemble pour ensemble `row_kind_graded()`. `tab_xl.R` : une colonne de
+référence mettait en gras la cellule d'une ligne de résumé, là où html la laisse nue — c'est le défaut
+que la rustine supprimée nommait (« a base count is not a reading anchor »), sur l'axe des colonnes.
+En revanche `tab-export-prep.R` garde son `!= "data"` pour les barres (une barre exclut aussi un
+Total, ce que `graded` ne dit pas — phase 9), et `stat_row` comme `is_summary` gardent les leurs :
+deux autres sous-ensembles des mêmes sept clés, lus une fois chacun, qu'il aurait fallu déclarer en
+une seconde taxonomie plutôt qu'en un fait énoncé une fois.
+
+⚠ **Markdown ne montre rien de tout cela et c'est inchangé** : une cellule non colorée n'y porte
+aucun span, son remplissage absorbant le balisage manquant (règle de `md_span_attr()`).
+
+Parité mesurée sur `tab_reg()` : les lignes 11-18 sont `gof`/`pvalue`, `anchor` y était déjà `TRUE`
+et `bold` déjà `FALSE`, et `bold_rows` vaut `1,2,8` des deux côtés — **le chemin des régressions est
+octet pour octet identique**, la grille énonce simplement ce que la rustine faisait.
+
+Suite livrée verte : **4 896** (4 864 avant), suite `dev/tests/` verte (**5 900**). Les 36 fixtures
+`_golden/*.rds` **ne bougent pas** (`graded` est un fait de rendu, rien n'est stocké sur le tableau)
+et un seul instantané bouge, `_snaps/tab-render-html.md` : deux lignes, celles de `pvalue (Chi2)` et
+de `Cramér's V`, qui perdent leur `g2` et leur `tx-b` de colonne Total. `?fmt_fields` gagne une
+section « Row kinds » engendrée depuis la colonne `doc` de la grille, comme `?tabxplor-footer` l'est
+depuis `FOOTER_BLOCKS`.
+
+⚠ **Une assertion de `dev/tests/` était périmée AVANT cette phase** (vérifiée contre `HEAD`) et est
+remise à jour au passage : `test-tab-render-html-sweep.R` exigeait que `tvhours*marital` tourne **et**
+se coupe en deux lignes, alors que le recalibrage vertical de la phase 10 (~14 caractères tournés par
+5 rangs en html) le fait tenir entier sur un bloc de 6 rangs. L'assertion dit maintenant ce que la
+règle dit : un nom tourne quand tourner économise de la largeur, et il tient entier quand il tient.
+
+
+### v2.0.1 — Phase 11b — une ligne de test est un avertissement **DONE**
+
+Relevé en relisant la phase 11 : une ligne de p-value non significative ne rougissait que si la
+mesure de couleur de la colonne était `difference`. Mesuré, ce n'était pas une décision mais un
+défaut, sur trois preuves. (1) Rien n'était protégé : `under_slots` vaut `0,5,6,7,8` sous **toutes**
+les mesures (`difference`, `ratio`, `odds_ratio`, `contrib`), donc le garde ne préservait aucune
+échelle dégénérée. (2) Il coupait en deux des lignes identiques : deux régressions dont le test
+d'association globale donne p ≈ 0,76, la linéaire (lien identité → `difference`) en rouge profond, la
+logistique (lien logit → `odds_ratio`) en noir — la même ligne de pied, le même énoncé, coloriée
+selon le lien du modèle. (3) Le paquet se contredisait déjà : le bloc de tests de la CONSOLE fait
+`red[r, ] <- row$nonsig` (`tab-test-display.R`), sans aucun garde de mesure.
+
+**La vraie question n'était pas la mesure mais le CANAL.** `fmt_color_slots()` tourne par canal, et
+le garde étant clé sur la mesure, il tombait où personne ne l'avait choisi : sous
+`color = c("ratio", "diff")` une p-value non significative recevait un **aplat** saumon et un texte
+noir, parce que le canal de FOND se trouvait être l'additif. La règle est donc désormais :
+`identical(plan$channel, "text")`, et `fmt_color_plan()` porte son `channel` dans le plan qu'il rend
+(un champ, la fonction le recevait déjà en argument).
+
+**Un avertissement est de l'encre, jamais un fond.** Une p-value non significative (`p > 1 -
+conf_level`, lu sur la colonne, donc `conf_level = 0.90` déplace le seuil à 10 %) prend le barreau
+inférieur le plus profond (`.m4`) sur le canal de texte, sous toute mesure et quelle que soit la
+disposition des deux canaux ; un fond est la voix corrective qu'une échelle rationne (`bg_keep`).
+⚠ **`gof_warn` prend le même cadrage** : un contrôle de modèle marqué garde le barreau le plus pâle,
+mais sur le texte seulement — il n'avait aucun garde de mesure, donc il peignait bel et bien un aplat
+sur le canal de fond, dans le même bloc « Model fit » où une p-value n'en peignait pas.
+
+⚠ **La légende ne dit rien de ce rouge, et c'est assumé** (décision du mainteneur) : rouge = mauvais
+se lit tout seul, et la légende énonce des MESURES quand ceci n'en est pas une.
+
+Suite livrée verte : **4 927** (4 896 avant, 31 assertions neuves dans `test-tab-color.R` : le rouge
+sous les six combinaisons de mesure et de canal, l'absence d'aplat, une ligne significative qui reste
+sans couleur, et la parité logistique/linéaire qui est le défaut d'origine). Aucun instantané ni
+aucune fixture `_golden` ne bouge : aucune n'a de test non significatif.
+
+### v2.0.1 — Phase 12 — un tableau nu s'imprime dans un MÉDIUM **DONE**
+
+Demandé par `formations_stat` : un carnet d'exploration est un `.qmd` knité en `.md` par
+`knitr::knit()` seul, sans jamais atteindre pandoc — mesuré, `quarto render --to markdown` réécrit la
+pipe table en grid table et `--to gfm` remplace `[42 %]{.p2}` par un `<span>` en écrasant
+l'alignement. Ce carnet veut qu'un `tab()` **nu** sorte en markdown, comme un `tab()` nu sort en html
+dans une séance : le même appel, sans tuyau d'export à retirer.
+
+**La clé n'était pas markdown, c'était l'objet.** Le chemin html est propre pour une raison qui n'a
+rien à voir avec html : `tab_html()` rend un objet CLASSÉ (`tabxplor_kable`) qui sait se présenter
+dans chacun des deux médiums — son `print()` ouvre le Viewer, son `knit_print()` rend un
+`asis_output`. `tab_md()` rendait une chaîne nue, qui ne sait rien faire : d'où le brouillon, qui
+écrivait `cat()` d'un côté et `knitr::asis_output()` de l'autre, **deux branches dans chacune des six
+méthodes**. Le markdown reçoit donc sa classe jumelle, `tabxplor_md` (`R/tab_md.R`), et chaque méthode
+devient deux lignes identiques : *si l'option détourne, rends l'objet et laisse-le se présenter*.
+Ajouter un médium est un bras de `tx_auto_render()` plus deux méthodes S3 — jamais une branche en six
+endroits.
+
+**Aucune grille déclarée n'est ajoutée, et c'est la même règle qui le dit** : « comment un médium se
+présente » est déjà énoncé une fois, dans la table des méthodes S3 de R. En déclarer une seconde le
+dirait deux fois. Ce qui est déclaré est ce que R ne dit pas : `TX_PRINT_MEDIA` (`R/tab_classes.R`),
+la valeur d'option qui nomme chaque médium — `"kable"` étant le nom d'avant 2.0.0 de `"html"`. Ni
+`xl` ni `forest` n'y figurent : l'un écrit un fichier, l'autre est un graphique.
+
+**Chaque exportateur est appelé NU**, donc `theme`, `css`, `lang`, `tooltips` viennent des options
+exactement comme dans un appel explicite. ⚠ C'est ce qui remplace le `css = FALSE` figé du brouillon :
+un chemin d'auto-impression qui figerait un argument divergerait d'un `|> tab_md()` et ne pourrait
+jamais emporter la feuille. Un carnet en markdown brut écrit `options(tabxplor.tab_kable_css =
+FALSE)`, la ligne même que chaque vignette écrit déjà pour html.
+
+**`tx_print_html()` disparaît, et son piège avec lui.** `tx_print_medium()` lit `tx_option("print")` et
+non `getOption()` brut : le repli sur le défaut déclaré devient **structurel**, donc le garde
+`isTRUE()` de la phase 9 n'a plus de raison d'être. Une valeur qui ne nomme aucun médium retombe sur
+la console en le disant une fois par session (`tx_inform_once`, clé sur la valeur).
+
+**Quatre défauts mesurés, fermés au passage.**
+
+1. ⚠ **`.onLoad()` écrasait `.Rprofile`.** `tx_opt()` portait `seed = "always"` par défaut :
+   `options(tabxplor.print = "html", tabxplor.theme = "dark")` avant `library(tabxplor)` donnait
+   `console` / `light` après — les deux options que la doc recommande le plus étaient inopérantes là
+   où on les pose naturellement. Le défaut devient `seed = "if_unset"`, et la valeur `"always"`
+   disparaît du vocabulaire : l'amorçage n'existe que pour qu'un `getOption()` brut trouve quelque
+   chose, et une valeur posée par l'utilisateur fait ce travail aussi bien. Restent trois états, tous
+   employés. Les deux `seed = "if_unset"` explicites (`var_labels`, `console_bold`) partent, devenus
+   redondants.
+2. **`tab_md()` ignorait `tabxplor.tab_kable_css`**, alors que la doc de l'option ET
+   `EXPORT_ARGS$css` (`producers = c("tab_html", "tab_md")`) la lui attribuaient : `css` passe de
+   `TRUE` en dur à `NULL` → l'option, la ligne exacte de `tab_html()`.
+3. **`tab.cap` était perdu en markdown** : le repli chunk → `caption` n'existait que chez
+   `tab_html()`. `tab_md()` le lit désormais, et le `cap <- caption %||% tx_knitr_opt("tab.cap")` que
+   `tab_export()` recopiait dans son bras html est supprimé — le fait est énoncé une fois, dans
+   l'exportateur.
+4. **`knit_print.tabxplor_tabs` était html INCONDITIONNEL** : une liste de tableaux était la seule
+   classe à ne pas suivre l'option, console comprise. Elle passe par le routeur comme les cinq autres.
+
+**Deux corrections de contrat.** `print.tabxplor_tab` rend `invisible(x)` — le tableau — et non plus
+le kable : `print()` rend son argument. Et `get_text = TRUE`, documenté « get the text instead of a
+printed output », était **ignoré** sous `"html"` (le Viewer s'ouvrait quand même) : il rend maintenant
+les lignes du médium en vigueur, quel qu'il soit.
+
+**« Suis-je en train d'être knité ? » n'a plus qu'une réponse** : `tx_knitting()` (`R/utils.R`), le
+drapeau `knitr.in.progress` que l'en-tête de la section décrivait déjà. Lu par le garde de
+`tx_knitr_opt()`, par le `print = NULL` de `tab_md()` et par `print.tabxplor_kable()` (qui demandait
+`!is.null(tx_knitr_opt("out.format", "knit"))`). C'est lui qui donne son sens au nouveau défaut de
+`print` : `cat()` en console, l'OBJET sous knitr — donc `tab(...) |> tab_md()` dans un `.qmd` sort
+enfin en markdown **brut** au lieu du bloc verbatim qui exigeait `results = 'asis'`.
+
+**`tabxplor.output_kable` est superseded** : elle fait *retourner* un kable par `tab()`, donc la
+valeur ne se pipe plus, ne se filtre plus, ne se recolore plus — quand `tabxplor.print = "html"` rend
+le même html à l'impression et laisse l'objet intact. `seed = "no"`, toujours honorée, un message par
+session.
+
+Vérifié de bout en bout : un `.Rmd` de trois chunks knité par `knitr::knit()` seul, sous
+`options(tabxplor.print = "md", tabxplor.tab_kable_css = FALSE)` — le `tab()` nu, le `|> tab_md()`
+explicite et la liste de tableaux sortent tous les trois en markdown brut (zéro bloc verbatim), et le
+`tab.cap` du chunk atterrit en ligne de légende pandoc.
+
+Suite livrée verte : **4 958** (4 927 avant). `_snaps/` **inchangé** et les 36 fixtures
+`_golden/*.rds` intactes : rien n'imprime sous une option `"md"`, `css` garde sa valeur (le défaut de
+l'option est `TRUE`), et la classe est transparente à `cat()`.
+
+⚠ **Relevé, non traité.** `ggfacto` RECOPIE le prédicat (`gda_print_html()`, `interpret.R:150`) et
+force `tabxplor.print = "console"` dans sa branche non-html : sous `"md"` une AGD sortirait en console
+au milieu d'un carnet markdown — mais le correctif de `knit_print.tabxplor_tabs` pourrait lui
+permettre de n'avoir plus de répartiteur du tout. `EXPORT_ARGS$option` est de la métadonnée morte (lue
+nulle part, et ses valeurs — `"css"`, `"tooltips"` — ne sont pas des clés de `TAB_OPTIONS`).
+`getOption("tabxplor.view_html")` n'a aucune ligne dans `TAB_OPTIONS`. Les cinq options `*kable*`
+gardent un nom d'avant 2.0.0 ; les renommer par `alias` est une phase à elle seule. Et
+`set_color_palette()` pose `tabxplor.color_style_theme` sans condition dans `.onLoad()` : même
+écrasement de `.Rprofile` que le point 1, hors du mécanisme `seed`.
+
+### v2.0.1 — Phase 13 — une bulle qui ne s'affichait jamais sous Bootstrap 5 **DONE**
+
+**Le balisage était là, le binding aussi, et aucune bulle n'apparaissait.** Sous
+`popover = TRUE`, `tab_tooltip_attrs()` (`R/tab-render-html.R:54-65`) écrit l'orthographe
+**Bootstrap 3/4** — `data-content=` pour le texte, `title=` vide. Or Bootstrap 5 ne lit ses options
+que dans les `data-bs-*` : `getDataAttributes()` filtre sur le préfixe `bs`. La branche BS5 de
+`inst/tabxplor-1.0/tabxplor.js` construisait donc `new bs.Popover(el, {...})` **sans `content`**,
+`_isWithContent()` renvoyait `false`, et `show()` sortait aussitôt. Une page Quarto — qui sert
+Bootstrap 5 — n'a jamais montré une seule bulle de popover ; les tooltips, eux, marchaient, parce
+que leur texte va dans `title=`, que BS5 sait récupérer.
+
+**Le correctif est de passer `content` et `title` explicitement** au constructeur BS5, lus sur les
+attributs que le moteur html a écrits. Trois lignes, dans le seul fichier qui connaît les deux
+Bootstrap et qui le revendique dans son en-tête. Rien à changer côté R : l'orthographe `data-*` est
+celle que la branche jQuery attend, et la dupliquer en `data-bs-*` aurait mis deux vérités dans le
+même `<td>`.
+
+**Mesuré** : sur une séance de `formations_stat` rendue par Quarto 1.10, 89 cases portent
+`data-toggle="popover"` et `data-content=` ; aucune ne s'ouvrait. ⚠ Le défaut ne se voit **ni** dans
+le html, **ni** dans le journal de rendu, **ni** dans les tests : il faut ouvrir la page et survoler
+une case. C'est aussi pourquoi il a vécu si longtemps.
+
+#### v2.0.1 — Phase 14 — « ratio », les étiquettes de note en gras, les palettes de publication par tableau **DONE**
+
+Trois demandes, et chaque brouillon visait un symptôme : la vraie correction était un cran plus bas.
+
+**« ratio » partout, sauf pour la cote.** Le brouillon plaçait les chaînes dans `inst/i18n/fr.json` :
+ce fichier ne porte que les libellés jamovi, et ce qui s'imprime (légendes, en-têtes, graphiques) vit
+dans `po/R-fr.po`. Décision du mainteneur, plus large que le brouillon : toute comparaison
+multiplicative qui n'est pas une cote dit « ratio » (« ratio (risque relatif) », « ratio de moyennes »,
+« ratio de victoires », « ratio des proportions ajustées »), et « rapport » ne survit que dans trois
+formes figées — « rapport de cotes (cumulé) », « rapport de vraisemblance », « par rapport à ». Le
+`or` multinomial n'est plus glosé « rapport de risques relatifs » (le RRR de Stata est une cote contre
+la modalité de référence) : « rapport de cotes (par rapport à la modalité de référence) », l'usage de
+guide-R et de Tanagra, que `test-i18n.R` épinglait déjà. La règle est écrite une fois, dans
+`dev/french_glossary.md`. Le fuzzy faux « win ratio → rapport de risques » est corrigé au passage (7
+fuzzy → 6).
+
+**IRR disparaît.** « Incidence » est un mot d'épidémiologiste, mais « taux » n'était pas plus juste :
+`tab_reg()` ne prend aucun offset d'exposition, et le niveau `count` était déjà tamponné
+`scale = "mean_ratio"`. L'exp(coef) d'un Poisson est donc un ratio de comptages moyens — `RoM`, que le
+paquet nommait déjà. `REG_LEVEL_MEASURES$count` dit `RoM`, la ligne `IRR` de `REG_WORDS` part, les
+formes observées Poisson deviennent `mr` / `mr_log`, l'intervalle de Wald dit « log ratio of means »,
+l'axe d'un graphique « Ratio of means ». ⚠ **Changement visible** : `Model_IRR` → `Model_RoM`. L'entrée
+reste acceptée : `MEASURE_ACRONYMS_RETIRED` (`R/fmt_class.R`), hors de la clé à double sens avec
+`REG_WORDS`, donc `measure = "IRR"` et `color = "IRR"` résolvent toujours, en silence.
+
+**L'étiquette d'une note en gras, dans les cinq médias.** Le brouillon proposait une regex html seule.
+Or le flux de jetons du pied porte déjà un drapeau `bold` (les noms de variables s'en servent), que la
+console, le html, le markdown et les runs Excel rendent chacun à sa façon : un seul découpage,
+`footer_label_split()`, dans `footer_text_tokens()` — le point par lequel passe toute ligne écrite par
+une personne. Une étiquette doit en avoir l'air : lettres, espaces, apostrophes, points, tirets, au
+plus quatre mots, **aucun chiffre** — « En 2020, 30 % : », « 10:30 » et une URL restent intacts. Rien
+n'est stocké : `get_subtext()` reste du texte brut. `options(tabxplor.subtext_bold_label = FALSE)` pour
+s'en passer. Vérifié : `<b>Champ</b>` en html, `**Champ**` en md, un run `<b/>` dans le xlsx.
+
+⚠ **Un défaut md trouvé en chemin, mesuré avec pandoc** : les lignes du pied étaient jointes par un
+`\n` nu, donc la légende, « Champ : … » et « Source : … » sortaient en UN paragraphe. Chaque ligne sauf
+la dernière finit désormais par la coupure dure `\` (le `<br>` du html). La pipe table de console
+(`tab_pipe()`) la montre, comme elle montrait déjà les `\*\*\*` échappés.
+
+**La palette de publication appartient au tableau, pas à la page.** Cause du tableau `print_ready` en
+couleur dans la vignette : une feuille est globale, toutes les palettes partagent `.p1–.m4`, et la
+vignette émet une feuille `auto` puis coupe la css par tableau. Le même défaut était latent partout,
+puisque `print_ready` choisit `print_marks` pour un croisement et `print_emphasis` pour une régression.
+Un tableau sur une palette de publication porte donc `tx-<palette>` (html et div markdown), et **toute
+feuille** porte les trois palettes, portées par `tx_print_scope_sel()` : `:root .tabxplor-tab.tx-<p>`
+ajoute (0,2,0) quand un crochet de page ajoute au plus (0,1,1), donc la règle portée gagne quel que
+soit l'ordre des feuilles. Les thèmes de couleur restent sans classe et suivent la page. La vignette
+n'a rien à changer — vérifié dans Chromium headless sur la vignette tricotée : cases du tableau
+`print_marks` en noir et gris, tableau coloré voisin en bleu. Coût : feuille `auto` 44 934 → 50 028
+octets.
+
+⚠ **Un second défaut latent, corrigé par le même geste** : `tx_hook_sel()` coupait les sélecteurs à
+chaque virgule, y compris dans les listes `:not(.p1,.p2…)` / `:is(.o1…)`, et injectait le crochet au
+milieu de la pseudo-classe (sous `auto`). `tx_sel_parts()` ne coupe qu'hors parenthèses et sert les
+deux.
+
+Suite livrée verte : **4 990**. `_snaps/golden.md` accepté après revue ligne à ligne — les seules
+différences sont les couches portées (16 feuilles) et une coupure dure md ; `_golden/*.rds` intacts.
+Suite `dev/tests/` : les dix fichiers touchés par IRR mis à jour et verts (2 453). Traductions : 328.
+
+⚠ **Relevé, non traité.** Une table de forme (`tx-shape`) sous un hôte de publication ne porte pas la
+classe de l'hôte, donc garde l'encre de page. Le titre `.a.yaml` jamovi (« ratio (RR, RoM) ») n'atteint
+l'appli qu'au prochain `jmvtools::install()`.
+
+**Traductions corrigées ensuite.** Les six fuzzy anciens de `po/R-fr.po` étaient faux, donc imprimés
+en anglais : « below/above mean » (« Moyenne de la population ») → « sous la moyenne » / « au-dessus
+de la moyenne », « Not %s » (« à %s ») → « Autre que %s », et trois formats de ponctuation. 334
+traduites, 0 fuzzy vivant. Côté jamovi : la parenthèse fermante manquait au libellé `test =`, la boîte
+« Références … » finit sur « valeurs manquantes », et `all` était UN msgid pour `pct` et `levels`
+— d'où « all (toutes les garder) » sous `pct`. Les deux titres sont distincts dans `jmvtab.a.yaml`
+(`all (whole table)` / `all <i>(keep every level)</i>`), donc traduisibles chacun.
+
+### v2.0.1 — Phase 15 — les retours de l'équipe jamovi : deux bugs, les corrections, une liste qui dit quelque chose **DONE**
+
+Les deux rapports automatiques de l'équipe jamovi (`dev/jamovi/2026-09-16*.md`, triés dans
+`dev/jamovi_library_vs_sideloading.md` §4) : les deux vrais bugs du paquet et les petites corrections
+confirmées — soit les points 1 et 5 de l'automne 2026 (§6). Plus la question du mainteneur : le menu
+`display =` de jmvtab offre dix-neuf choix dont la plupart ne font rien. **Trois des cinq sujets
+étaient plus larges que le rapport ne le disait**, et c'est ce qui a décidé de chaque conception.
+
+**Un nom de variable est une DONNÉE, une formule est du CODE.** Le rapport visait quatre lignes de
+`R/survey-design.R` ; il n'existait aucun quoteur partagé — `reg_fit_formula()` posait ses backticks à
+la main, les autres pas du tout. `tx_backtick()` (`R/utils.R`) est cette règle unique, et elle couvre
+ce que le rapport ne voyait pas : le modèle nul LR des multinomiales et des ordinales
+(`stats::reformulate("1", response = names(mf)[1])`, dans un `tryCatch` — donc **les statistiques LR
+disparaissaient en silence** sur un `outcome` non syntaxique), et la pondération de `tab_reg()`, cassée
+avec ou sans `design_effect` puisque `svy_design_formula()` est sur le chemin de tout poids nommé.
+Mesuré : `Marital status` × `Household weight` sous `design_effect = TRUE` rend maintenant exactement
+la p-value de la table syntaxique (2,67e-30 au lieu de `NA`), l'ANOVA F de même, et
+`tab_reg(wt = "Household weight")` ajuste au lieu de s'arrêter sur `unexpected symbol`.
+
+**L'échappement n'était pas à la frontière jamovi mais dans le PIED html.** `legend_render_line()`
+n'échappait que ses jetons `esc` et jamais `>` : la ligne de poids (un nom de variable), les lignes
+`Model:` et les noms de modalités de référence passaient bruts, autant que le `subtext` d'un
+utilisateur. Tout jeton de texte y passe désormais par `tx_html_escape()` — ce qui, au passage, rend
+la garde des `<placeholder>` inutile : **ils sont résolus AVANT le rendu**, donc il n'y a rien à
+protéger. ⚠ Renversement de contrat assumé : un `<b>` écrit dans une note est **montré**, plus jamais
+exécuté (l'en-tête de `R/tab-footer.R` le disait à l'envers) ; l'étiquette en gras d'une note, elle,
+vient du découpage et survit. `esc` ne garde que son sens markdown.
+
+**Un affichage ARME ce qu'il imprime.** L'affirmation de ce fichier — « every field a layout can print
+is populated at build » — était fausse : `ci` n'est rempli que si des étoiles ou une politique de
+significativité le demandent, `ctr` que sous `color = "contrib"`. Mais `display` décidait DÉJÀ la
+mesure de comparaison au même endroit ; il manquait une ligne à la grille, pas une couche. Deux
+colonnes neuves sur `DISPLAY_TOKENS` : `arms` (ce que demander ce jeton CALCULE — `"ci"`, `"ctr"`) et
+`needs` (ce qu'aucun argument ne peut allumer), lu dans une grille `DISPLAY_NEEDS` d'une ligne par
+fait structurel. Donc `display = "base_ci"` n'a plus besoin de `ci =` à côté, `"ctr"` plus besoin de
+`color = "contrib"` ; un `ci = "no"` explicite reste la réponse de l'utilisateur. La règle est écrite
+une fois et lue aux **deux** portes — `tab_resolve_settings()` et `resolve_leaf_ci()` — parce que
+jamovi pré-résout `ci` par la seconde : sans cela le panneau n'aurait rien armé.
+
+⚠ **Un défaut trouvé en chemin : calculer les contributions et les PEINDRE étaient un seul drapeau.**
+`leaf_chi2()` posait `color <- if (do_ctr) "all"`, donc `display = "ctr"` sur une table coloriée en
+différence repeignait la colonne d'effectifs en `contrib` (mesuré). Ce sont deux questions :
+`ctr_color` est celle de la couleur, `test` celle du calcul, et elles coïncident là où
+`color = "contrib"` demandait les deux.
+
+**La liste du menu dit ce que CE tableau peut montrer.** `DISPLAY_NEEDS$panel` nomme le prédicat que
+le panneau sait évaluer sur ses propres options (poids, col_var facteur ou numérique — le type est
+déjà en cache côté JS —, base de pourcentage, `ref`) ; `dev/generate_jamovi_js.R` émet
+`TABX_DISPLAY_NEEDS` et `updateDisplayChoices()` filtre le `ComboBox` par
+`setPropertyValue("options", …)`. La disponibilité d'une disposition composite est celle de son jeton
+**primaire** — un aparté tombe déjà tout seul, donc `base_diff` reste offert sans `ref`. ⚠ Trois
+gardes : un fait inconnu vaut DISPONIBLE (une colonne dont le type se charge encore), la valeur
+courante reste toujours dans la liste, et toute erreur laisse la liste entière. ⚠ **Le mécanisme est
+lu dans le client 28.2** (`registerOptionProperty("options")` → `updateOptionsList()`), **pas encore
+vérifié dans une appli qui tourne** : s'il ne marchait pas, le filtre est inerte et tout le reste
+tient. Le cache jamovi apprend les faits armés (`jmv_tab3_tuple`) : deux dispositions qui arment la
+même chose partagent leur porteur, une qui change ce qui est calculé reconstruit.
+
+**Les étoiles disent `.05 / .01 / .001`** (décision du mainteneur), l'échelle de la discipline au lieu
+de `.10 / .05 / .01`. Le barreau qui compte est le premier : à `conf_level = 0.95` il coïncide
+désormais avec le seuil où se décide le grisé, **donc une case grisée ne peut plus porter d'étoile**.
+La légende le dit d'elle-même (elle dérive du barreau) ; les quatre vignettes qui énonçaient l'ancienne
+échelle sont réécrites, les deux françaises comprises. Aucune fixture `_golden` ne bouge — une échelle
+d'étoiles est une lecture de RENDU —, deux lignes d'instantané seulement.
+
+**La langue des résultats se lit, par l'API publique seule.** jamovi garde `.lang` privé mais l'expose
+en TRADUISANT : `translate()` résout contre le `inst/i18n/<code>.json` du module. D'où **un msgid
+sentinelle dont la traduction EST le code** (`.("en [language code]")`, la forme `text [context]` du
+compilateur, extraite des fichiers R comme tout `.()`), et `jmv_with_lang()` qui enveloppe chaque
+`.run()` dans `options(tabxplor.lang =)` + la portée gettext. Les quatre étiquettes `Total` /
+`Ensemble` / `Others` restent donc sur `gettext()` et suivent la langue avec tout ce que la
+construction écrit — là où le rapport (A4) proposait de les passer à `.()`, ce qui aurait mis une
+ligne Total française dans une légende anglaise. ⚠ Une langue sans catalogue répond `"en"`, exactement
+le repli des messages du panneau : les deux moitiés d'un résultat ne peuvent pas diverger. Tout ce qui
+ne ressemble pas à un code de langue est ramené à `"en"`, sans quoi un msgid non traduit partirait
+dans `LANGUAGE`.
+
+**Les petites corrections.** `conf_level` prend les bornes des Régressions (0,5 … 0,9999999999) ;
+`clearWith` sur les deux `html_table` = toutes les options sauf le bloc d'export, épinglé par un lint
+de `dev/tests/` pour qu'une option neuve ne puisse pas y manquer (⚠ `n` doit être **cité** : YAML 1.1
+lit un `n` nu comme `false`, le piège que la déclaration de l'option signalait déjà) ; la passe
+d'orthographe, msgids et `inst/i18n/fr.json` tenus en phase (un msgid fusionné dans un autre) ; le
+`Notice` de pondération, gardé deux fois (`minApp: 2.4.0` précède `jmvcore::Notice`) ; et
+`jamovi/00refs.yaml` — ⚠ **les `refs:` vont sur l'ÉLÉMENT DE RÉSULTAT**, jamais sur l'analyse :
+`analysisschema.yaml` est `additionalProperties: false` et n'a pas de `refs`, donc la version
+« analyse » aurait cassé la compilation. Les quatre yaml sont validés contre les schémas du
+compilateur lui-même. La prose des `.a.yaml` dit « color » partout, comme l'argument qu'elle nomme.
+**`<em>` remplace `<i>`** pour l'italique sémantique : le walker de Copy de jamovi et son export LaTeX
+gardent l'un et laissent tomber l'autre, donc une table `print_emphasis` copiée perdait la moitié de
+sa typographie.
+
+**Ce que la phase n'a PAS fait, et pourquoi.** `decSymbol` n'est pas une correction : tabxplor n'a
+aucune option de séparateur décimal, donc l'honorer est une fonctionnalité de `format()` — et les
+tableaux natifs de 2027 reçoivent le séparateur de jamovi gratuitement. La liste du menu n'est pas
+raccourcie autrement (pas de vocabulaire scale-relative sur le croisement) : `{est}` y est le niveau,
+pas l'écart, donc renommer les choix aurait menti.
+
+⚠ **Étape mainteneur** : `jmvtools::install(home = "flatpak")` régénère les `*.h.R` (les `clearWith`,
+les `refs`) et recompile `inst/i18n/fr.json` depuis `fr.po` — d'ici là les deux fichiers sont tenus à
+la main et le module tourne. À vérifier dans l'appli : le filtre du menu, le `Notice`, une table en
+français sur un système anglais, et `Marital status` + poids avec l'effet de plan.
+
+Suites vertes : la livrée **5 030** assertions (4 990 avant), celle de `dev/tests/` **5 949**.
+`_snaps/golden.md` accepté (deux lignes, la clé des étoiles) ; les 36 fixtures `_golden/*.rds`
+inchangées. Tests neufs : les noms non syntaxiques (survey + `tab_reg`), l'échappement du pied,
+l'armement et les `needs` d'un affichage, la langue des résultats, et trois lints dans `dev/tests/`
+(les clés du filtre JS, `clearWith`, les citations). ⚠ **Sept assertions de `dev/tests/` étaient
+périmées AVANT cette phase** et sont remises à jour au passage : trois de la phase 14 (« Rate ratio »
+retiré avec IRR ; « Ratio » que le français écrit pareil ; les feuilles md qui portent désormais les
+palettes de publication en couches portées), une de la 15a (un data frame ordinaire s'exporte en
+silence) et une de la 12 (`print()` rend son argument, pas le kable).
+
+
+#### v2.0.1 — Phase 15a — un data frame ordinaire s'exporte en silence ; `fct_recode_helper()` réhabilité **DONE**
+
+**Le message « Colours and formatting skipped … (not a tabxplor table) » disparaît là où il ne dit
+rien.** Un data frame qui n'a jamais été un tableau tabxplor, rendu en tableau simple, est exactement
+ce qui était demandé. `tab_render_vars()` marque ces deux cas (`plain = TRUE` : pas un data frame, aucune
+colonne `fmt`) et `tab_degrade_inform()` reçoit désormais le record entier et se tait sur eux. ⚠ Le
+message reste pour un vrai tableau tabxplor qui se dégrade quand même (aucune colonne facteur, ligne
+introuvable) : là, quelque chose est perdu. `plots.R` lit toujours `reason` pour son erreur.
+
+**`fct_recode_helper()` n'est plus déprécié** (décision du mainteneur : il l'enseigne pour simplifier
+`fct_recode()`). La page d'aide est réécrite pour l'utilisateur (le problème qu'il résout, l'usage des
+fréquences en commentaire, un exemple), la fonction rejoint « Data-prep and text helpers » dans
+`_pkgdown.yml`, et les tests ne coupent plus lifecycle. `NEWS.md` ne l'annonce plus comme future
+fonction interne.
+
+Tests ciblés verts (edge-cases, utils, exporteurs) ; `dev/tests/` : les deux assertions qui exigeaient
+le message sont retournées (366 verts).
+
+#### v2.0.1 — Phase 16 — GitHub Actions builds the module for every platform **DONE**
+
+Asked for by the macOS students, who had no file at all: the two build paths were the maintainer's own
+machines, and a `.jmo` is tied to OS + arch + jamovi line. `.github/workflows/jmo.yaml` and
+`.github/scripts/jmo-verify.R` build the seven files — macOS arm64 and Intel, Windows and Linux ×
+solid and current — and draft a release carrying them. The decision record's §3.4 owns the *why* and
+the evidence; its 143-line untested YAML sketch is replaced there by a 53-line account and a pointer,
+because the recipe is now a file.
+
+**Versions are RESOLVED, the stamp is DECLARED.** Every `2.7.x` produces the same `4.5.0-*` stamp, so
+the exact patch is a build detail and only the URL needs one — pinning it, as the three public
+precedents do, only rots. `resolve` reads jamovi's own `versions.json` for the `solid` and `current`
+channels, derives the line (`major < 3 ? major.minor : major`), and **two grids** — one row per line
+with the R it must bundle, one row per system — say what that must be. A `jq` fold crosses them and
+**fails by name** when they disagree; the R itself is re-checked against the grid by a two-minute probe
+of jamovi's own R, before the thirty-minute part, and once more on the produced `jamovi.yaml`. It is
+the package's foreign-key-checked-at-load rule, transposed: the fact is stated once, the edge is
+checked where it is used. The Linux job asks the flatpak it just installed and goes through the same
+check. ⚠ The grids live in the `resolve` step, not in `env:`, because the table and the rule that
+derives a line from a version are one fact.
+
+**A green build now means the file LOADS.** The precedents check that a `.jmo` is not suspiciously
+small, which cannot see the failure that matters: the compiler rewrites macOS load commands and never
+tests one, so until now a green run proved only that a file had been written. `jmo-verify.R` — one R
+script, run by jamovi's **own** R on the system that built the file, against the **unzipped** `.jmo` —
+resolves every macOS load command against the app (the strict, static half: `/opt/homebrew`,
+`/usr/local` and an unpatched `/Library/Frameworks/…` all fail by name), then pins `.libPaths()`,
+asserts the pin held, loads every vendored package and runs `tab()`, `tab_reg()`, `tab_html()`,
+`tab_md()`, `tab_xl()` and `jmvtab()`. ⚠ It asserts a **declared required set** of packages, because
+`install.packages()` reports a failed *source* build as a warning: the compiler can finish and write a
+perfectly valid `.jmo` with `openxlsx2` — the one package the 28 line compiles from source — simply
+missing, and nothing else in the chain would notice. ⚠ The dynamic half rests on a symlink standing in
+for jamovi's executable (`@executable_path` is jamovi's `MacOS/`, not R's), so it proves the code runs,
+never that the rewrite is right; the static check is the contract, and `MACOS_LOAD_IS_FATAL` /
+`ANALYSIS_IS_FATAL` are the two one-line switches if a first run shows either stand-in cannot work.
+
+**The module version is stated once.** `jamovi/0000.yaml`'s `version:` is hand-copied and had already
+drifted (`2.0.0` against `2.0.0.9000`); every build now rewrites it from `DESCRIPTION` in the checkout
+and never commits it, so a development build is stamped `2.0.0.9000` and is visibly not the release,
+where today the two were indistinguishable in jamovi's module list. The verifier then checks that value
+in both places it lands — `jamovi.yaml` and the installed package's `DESCRIPTION`.
+
+**A draft release, all seven files or none.** `gh` rather than a fourth third-party action; the job
+refuses an incomplete set, because after publishing, a `…/releases/latest/download/…` link missing its
+file is a dead link — worse than no release. The maintainer publishes the draft, because publishing is
+public and irreversible. ⚠ Two traps in
+the trigger: no `paths:` filter, ever (with `tags:` it silently suppresses tag pushes), and a
+`ci/**` branch, because `workflow_dispatch` only offers a workflow already on the default branch —
+and `.github/` reaches master only with the 2.0.1 release.
+
+**Two smaller decisions against the sketch.** The jamovi installer is **not** cached (six ~400 MB
+entries against a 10 GB repo budget would evict the dependency caches, which are the ones that cost
+minutes), while the compiler's build library **is** — keyed on `DESCRIPTION`, split into
+`restore` + `save if: always()` so a failed verification does not throw away a source compile, and
+with **no `restore-keys`**: the compiler skips a package whose directory *name* exists, with no version
+check, and copies the whole directory into the module. `CACHE_EPOCH` discards the lot by hand.
+
+**The generated files come back.** Every build regenerates `R/*.h.R` from the YAML and refills
+`inst/i18n/` from the `.po` files; those ship in the CRAN tarball, and refreshing them needed a local
+jamovi. The Linux job uploads them as the `generated-files` artefact and reports drift as a
+**notice** — never a gate, never a bot commit (maintainer's decision); what makes it stick is a
+pre-flight line in `dev/release_checklist.md`, since a stale `.h.R` matters at a release and nowhere
+else. ⚠ Measured against `HEAD`:
+`jmvtab.h.R`, `jmvtabreg.h.R` and `fr.json` are all **0 changed lines** today, so phase 15's
+hand-maintenance was right and that is the baseline.
+
+**Verified here, not merely written.** The whole Linux job was run locally against the flatpak jamovi,
+with the real `jmvtools_28.3.tar.gz` fetched from `repo.jamovi.org`: build → a 22.3 MB `.jmo` stamped
+`4.6.0-x64` / `2.0.0.9000`, 16 packages vendored, and every one of the six smoke calls green, exit 0.
+The `jq` fold was dry-run against the live `versions.json` (seven rows out; a doctored file with solid
+at `28.3.0.0` fails with *"jamovi channel solid is now line 28 … the grid declares 2.7"*), and the
+version override input with it. ⚠ **Running it is what found the one real bug**: `cat()` writes no
+trailing newline, so `read -r rv arch < <(…)` returns non-zero and `set -euo pipefail` would have
+killed the R-version check on every job.
+
+**What is NOT done.** The workflow has never run on GitHub: a `ci/**` push is the first test, and the
+macOS and Windows jobs are unexercised — §3.4's risk list says what each would show. A green run proves
+the file loads in jamovi's R, not that jamovi's *installer* accepts it, so each Mac file still needs one
+sideload. And the student-facing install page, with the download links, is phase 17's — §3.8 holds its
+table. No scheduled canary run: the workflow is exercised only at release time and will rot silently
+between them, which one `schedule:` line would catch.
+
+
+#### v2.0.1 — Phase 17 — the 2.0.1 release **PREPARED** (the submission is the maintainer's)
+
+Everything a CRAN release needs, except the four acts that are the maintainer's: the pushes, the
+module publication, rhub/win-builder, and the submission itself.
+
+**One measurement set the order of the whole release.** `R CMD check --as-cran` URL-checks
+`README.md`, `NEWS.md` and every Rd. A `releases/latest/download/…` link is CRAN-clean once the file
+exists — 302 to 200, `tools:::check_url_db` says nothing, verified against a module that already
+publishes them — and a NOTE while it 404s. So **the jamovi modules must be published before the
+submission**, which is now step **1b** of `dev/release_checklist.md`, before the gates rather than
+after CRAN acceptance. It also gets macOS files to students without waiting for CRAN, which is the
+reason the phase existed. Measured on the finished tree: `0 errors, 0 warnings, 1 note`, and that
+note is exactly the seven links.
+
+**The docs stopped lying about jamovi.** Four user-facing places told people to *"choose jamovi
+library"* — the module is not in the library and will not be before September 2027. The procedure is
+now written **once**, in `pkgdown/_jamovi-install.Rmd`, a child document both home sources include:
+the seven direct download links, which jamovi line to install, how to read *About This Mac*, the
+sideload path, and the two symptoms that tell a wrong line from a wrong system. ⚠ It lives in
+`pkgdown/` and not in `dev/`, which is stripped from the release branch — this way `README.Rmd` still
+knits on `master`; `^pkgdown$` keeps it out of the tarball and pkgdown renders only root markdown, so
+it never becomes a page. ⚠ Both parents resolve `child =` against the package ROOT, not their own
+directory (`dev/build_readmes.R` knits with `knit_root_dir = root`).
+
+**`jmo-*` is the module's own tag namespace**, so `v*` keeps meaning "a CRAN release" and the seven
+files can be rebuilt when a jamovi line moves. Three edits, not one: the trigger glob, the release
+job's `refs/tags/v` guard — which would otherwise build seven files and publish none — and a title
+that strips either prefix. ⚠ The asset names carry the jamovi LINE, which moves: when the current
+channel becomes 29 the names change and links frozen in a released README die. That is what the
+releases-page line at the end of the fragment is for — the one URL no line change can break.
+
+⚠ **`pkgdown.yaml` lost its `release: [published]` trigger, and that is a fix, not a simplification.**
+The site is `master`'s and a release is a TAG: publishing one rebuilt `gh-pages` from that tag's
+commit with `clean: true`, so publishing a `jmo-*` release tagged on `dev` would have replaced the
+live site with a development build. The trigger had never fired because no release had ever been
+published; phases 16 and 17 make releases routine, which is what turned a dead line into a trap.
+
+**The reverse dependency is checked, not asserted.** `cran-comments.md` has claimed since 2.0.0 that
+"the last version of ggfacto works with this version" with no evidence behind it.
+`dev/revdep_ggfacto.R` runs `R CMD check` on CRAN's ggfacto 0.3.2 **and** on the local checkout
+against a throwaway library — two versions because they ask different questions: the CRAN one still
+calls the superseded surface, which is how `set_type()` was caught at 2.0.0. `revdepcheck` was
+deliberately not used: for one reverse dependency it adds a `revdep/` directory to ignore twice and
+an opaque cache, where two readable check runs say the same thing.
+
+**`urlchecker::url_check()` replaces a hand-rolled gate.** The checklist grepped
+`bricenocenti.github.io` URLs out of four paths with `curl`; `url_check()` runs the same
+`tools::check_url_db` that `R CMD check --as-cran` runs, over DESCRIPTION, README.md, NEWS.md, every
+Rd and the *built* vignettes, and reports a 301 as well as a 404. A strict superset, one line.
+⚠ Written down beside it: `devtools::check(manual = TRUE)` — what the checklist called the release
+gate — defaults `incoming` to `remote`, i.e. FALSE, so the bare call runs **no URL check and no
+CRAN-incoming check at all**. The gate is now `check(manual = TRUE, remote = TRUE, incoming = TRUE)`.
+
+**French is complete again**: the 25 msgids phases 9–16 added were printing in English. 359
+translated, 0 untranslated, 0 fuzzy, `msgfmt -c` clean.
+
+**Measured, on the finished tree:** shipped suite **5027** green; `R CMD check` 0/0/1 as above;
+the tarball **1.8 MB** with `data DESCRIPTION inst man NAMESPACE NEWS.md po R README.md tests
+vignettes` at top level and nothing else; `pkgdown::check_pkgdown()` clean; CRAN's own checks of
+2.0.0 **OK on all 13 flavours**, so there is nothing to chase from the last release.
+
+⚠ **One reported blocker was not one.** An audit flagged the untracked 171 MB `build_old/` as
+shipping, since no `.Rbuildignore` pattern matches it. Tested twice, with the pattern verifiably
+absent: the tarball is 1.8 MB and holds zero `build_old` entries either way. `^build_old$` was added
+anyway, for intent, and `^build/js/` lost its trailing slash so it matches the directory as well as
+its contents.
+
+✓ **The module is out.** Eight rounds on a `ci/**` branch made the workflow green on all seven,
+`jmo-2.0.1` is published, and `R CMD check(manual, remote, incoming)` is **0/0/0** — the URL note
+cleared the moment the release went public, which is the ordering this phase exists to state. Every
+failure was platform plumbing, not design: Windows `Rscript.exe` writes CRLF; a relocated macOS
+framework needs `R_HOME` and a top-level `R` entry point before `-framework R` will link; a cached R
+library can carry a `00LOCK` from an install that died; and a 400 MB download drops often enough to
+need `--retry-all-errors -C -`. The verifier earned itself twice over, catching a `.jmo` that built
+“successfully” without its Excel exporter, and teaching two lessons of its own — which Suggests
+jamovi bundles differs per line, and `RhpcBLASctl` cannot load outside a host that already has
+OpenMP, so a load failure is fatal only for what the module owes a user.
+
+⚠ **The Mac files are unverified by a sideload** (no Mac here): CI proves they load and compute in
+jamovi's own R, not that jamovi's installer accepts them. Students test them in October, and a
+`jmo-*` tag is re-cut in a day without touching CRAN — which is the namespace's whole point.
+
+**What remains:** the release branch, the PR, rhub, win-builder, and the submission.
+`dev/release_checklist.md` carries all of it.
+
+
+#### v2.0.1 — Phase 17a — une ligne `blank` n'éteint plus le gras du `Total` **DONE**
+
+Trouvé par la suite de `ggfacto` (son tableau des valeurs propres : une colonne de moyennes, deux de
+pourcentages, une ligne d'ellipse `blank` au-dessus de `Total`). Depuis la phase 11, une ligne non
+graduée est un ancre dans toutes les colonnes : la colonne de moyennes, sans référence totale, en
+devenait « discriminante », et le `Total` perdait son gras dans les cinq médias. `tab_export_prep()`
+décide désormais des lignes en gras sur les seules lignes graduées — identique à l'avant-phase 11 pour
+elles, et une ligne non graduée n'est toujours jamais en gras. Un test (`test-tab-export-prep.R`) ;
+suite verte.
+

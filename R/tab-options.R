@@ -154,6 +154,12 @@ TAB_OPTIONS <- list(
     doc = c("clean up variable/level names in output. Also strips a `\"1-\"`-style prefix from",
             "`labelled` value labels turned into factor levels.")),
 
+  md_target = tx_opt(
+    "page", "display", arg = "target",
+    c("what a [tab_md()] table is written for: `\"page\"` (a document, inside its",
+      "`.tabxplor-tab` div and stylesheet) or `\"slides\"` (the bare pipe table and its labelled",
+      "footer lines, pasted into a presentation's notes).")),
+
   total_names = tx_opt(
     c(row = "Total", col = "Total", tab = "Ensemble", other = "Others"), "display",
     c("the four synthetic labels a table carries: `row` and `col` name the total row and the total",

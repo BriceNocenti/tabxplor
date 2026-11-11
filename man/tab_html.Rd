@@ -101,7 +101,9 @@ the col-percentages-with-several-row-variables use case.}
 \code{row_vars} uses to name each block (written once per block); the column-variable names
 are the spanning row above their level columns. Level headers always keep their name.}
 
-\item{get_data}{Get the transformed data instead of the html table.}
+\item{get_data}{Get the transformed data instead of the html table. Its \code{row_kind} attribute
+gives each row's kind (\code{"data"}, \code{"total"}, or a row the render added: \code{"n"}, \code{"pct"},
+\code{"pvalue"}, \code{"gof"}, \code{"blank"}).}
 
 \item{cells}{The write side of \code{get_data}: the same data.frame, with the cells you want to
 replace edited. A value still equal to the one the table renders means "keep", so handing the

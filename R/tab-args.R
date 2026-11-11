@@ -619,6 +619,7 @@ EXPORT_ARGS <- list(
   file           = list(producers = c("tab_md", "tab_css"),                                     doc_in_producer = TRUE),
   path           = list(producers = c("tab_xl", "tab_export"),                                  doc_in_producer = TRUE),
   subtext        = list(producers = c("tab_md", "forest_plot"),                                 doc_in_producer = TRUE),
+  target         = list(producers = "tab_md",                        option = "target",         doc_in_producer = TRUE),
   tooltips       = list(producers = "tab_html",                      option = "tooltips",       doc_in_producer = TRUE),
   popover        = list(producers = "tab_html",                      option = "popover",        doc_in_producer = TRUE),
   print_rules    = list(producers = "tab_css",                       option = "print_rules",    doc_in_producer = TRUE),

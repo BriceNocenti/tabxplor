@@ -115,7 +115,7 @@ Trois expressions couramment utilisées méritent un avertissement tout de suite
 
 **« Contrôler par » est une promesse intenable.** Quand on a fait un modèle de régression, on n'a rien contrôlé du tout : rien, dans le monde social, n'a été maintenu en place par une méthode expérimentale maîtrisée. On a seulement **comparé des personnes qui se ressemblent**. Andrew Gelman insiste sur ce point : une régression porte sur des comparaisons, non sur la façon dont une variable réagit quand on la fait varier. C'est une manière ordonnée de calculer des comparaisons moyennes dans des données. Dès que « contrôler par X » se met à sonner comme une intervention sur le monde réel, penser à la traduction plus longue : « je compare deux personnes qui diffèrent sur ce point et se ressemblent sur tout le reste de ma liste de variables ».
 
-Il existe également un piège proprement français : **« deux fois plus de chances que » ne dit pas toujours la même chose.** L’expression désigne parfois un risque relatif ou une chance relative (*relative risk* ou *relative chances* en anglais) : « deux fois moins de chances d'être relâché ». Mais parfois, elle porte sur les chances qu’un événement se produise plutôt qu’il ne se produise pas, sa cote (*odds*), et sert à comparer les cotes de plusieurs catégories (*odds ratio* en anglais) : « deux fois moins de chances d'avoir été relâché *plutôt que de ne pas l'avoir été* ». Plus de détails ci-dessous.
+Il existe également un piège proprement français : **« deux fois plus de chances que » ne dit pas toujours la même chose.** L’expression désigne parfois un risque relatif ou une chance relative (*relative risk* ou *relative chances* en anglais) : « deux fois moins de chances d'être relâché ». Mais parfois, elle porte sur les chances qu’un événement se produise plutôt qu’il ne se produise pas, sa cote (*odds*), et sert à comparer les cotes de plusieurs catégories (*odds ratio* en anglais) : « deux fois moins de chances d'avoir été relâché *plutôt que de ne pas l'avoir été* ». Cette vignette réserve donc « x fois plus souvent » au ratio, et « x fois plus de chances de … *plutôt que* … » au rapport de cotes. Plus de détails ci-dessous.
 
 ## Les données
 
@@ -180,14 +180,14 @@ Chacune des trois dernières colonnes correspond à une mesure de l’écart. À
 
 Dans `tab_reg()`, ce choix porte un nom — `measure =` — et il vaut la peine de le lire en entier : la **mesure de l'écart**. Ce n’est ni une « échelle » abstraite, ni une unité : la question posée est **quelle sorte d'écart on veut voir rapportée** — soustraire, diviser, ou diviser les cotes. C'est l’argument qu'on utilise le plus régulièrement (l'équivalent de `color =` dans `tab()`).
 
-**La cote, c'est le mot des paris sportifs.** Le terme vient du turf : dire qu'un cheval est *coté à 3 contre 1*, c'est dire que sa probabilité de gagner est trois fois plus grande que sa probabilité de perdre. Une cote met en regard une situation dissymétrique — au numérateur la réussite, au dénominateur l'échec. Ici : sur 100 personnes blanches interpellées, 86 sont relâchées et 14 ne le sont pas, soit une cote de **6,1 contre 1** ; chez les personnes noires, 74 contre 26, soit **2,8 contre 1**. Le ratio de ces deux quantités est le *rapport de cotes* : $2.8/6.1 = 0.46$. Comme il tombe du mauvais côté de 1, on en prend l'inverse, $1/0.46$ — et on inverse aussi la formulation : `1/2.11`, soit 2,11 fois *moins* de chances.
+**La cote, c'est le mot des paris sportifs.** Le terme vient du turf, où il se lit à l'envers : un cheval « à 3 contre 1 » a trois chances de perdre pour une de gagner. La cote des statisticien·nes met au contraire la réussite au numérateur et l'échec au dénominateur : un cheval qui a trois chances de gagner contre une de perdre a une cote de victoire de 3. Pour ne pas s'y perdre, une cote se dit en nommant ses deux issues. Ici : sur 100 personnes blanches interpellées, 86 sont relâchées et 14 ne le sont pas, soit **6,0 chances d'être relâchées contre une** d'être mises en garde à vue ; chez les personnes noires, 74 contre 26, soit **2,9 contre une**. Le ratio de ces deux quantités est le *rapport de cotes* : $2.86/6.04 = 0.47$. Comme il tombe du mauvais côté de 1, on en prend l'inverse, $1/0.47$ — et on inverse aussi la formulation : `1/2.11`, soit 2,11 fois *moins* de chances d'être relâchées *plutôt que mises en garde à vue*.
 
 **Ce sont trois mesures du *même* écart**, et pourtant elles ne se lisent pas du tout de la même façon : le rapport de cotes fait sonner l'écart environ cinq fois plus fort que le ratio. Ce n'est pas une déformation, c'est que l'un divise des *cotes* et l'autre des pourcentages. Mais c'est le contresens le plus répandu des sciences sociales, et autant le rappeler : un rapport de cotes de 2 ne veut pas dire « deux fois plus souvent ».
 
-En français, il existe deux manières de dire un rapport de cotes sans le confondre avec un risque relatif :
+En français, il existe deux manières de dire un rapport de cotes sans le confondre avec un risque relatif ; la première est la plus claire, et c'est elle qu'on emploie :
 
-- **en rappelant l’évènement opposé** — « les personnes noires ont 2,11 fois plus de chances que les personnes blanches d'avoir été mises en garde à vue **plutôt que relâchées** ». C'est la fin de la phrase, et elle seule, qui sépare les deux quantités pour le lecteur averti, mais en gardant toutefois le lecteur profane dans la confusion.
-- **par l’emploi du terme « cote »** — « leur cote d’être mis en garde à vue est 2,11 fois plus forte que les personnes blanches ». La probabilité d’avoir été mis en garde à vue des personnes noires a une cote deux fois plus élevée que celle du groupe ethnique majoritaire. Le mot *cote* porte la distinction à lui tout seul, le résultat est rigoureux, mais il n’est pas très parlant.
+- **en rappelant l’évènement opposé** — « les personnes noires ont 2,11 fois plus de chances que les personnes blanches d'avoir été mises en garde à vue **plutôt que relâchées** ». C'est la fin de la phrase, et elle seule, qui dit qu'il s'agit d'un rapport de cotes : elle est indispensable, et sans elle la phrase annonce un risque relatif.
+- **par l’emploi du terme « cote »** — « leur cote de garde à vue est 2,11 fois plus forte que celle des personnes blanches ». Le mot *cote* porte la distinction à lui tout seul, et le résultat est rigoureux, mais la phrase est peu claire en français.
 
 Un *odds ratio* est donc difficile à formuler et à visualiser : c’est une mesure abstraite, qui porte une double comparaison et donc une double référence.
 
@@ -339,9 +339,9 @@ Les deux **estimations** se touchent, au milieu, parce que c'est cette comparais
 
 Et, enfin, la phrase d’interprétation :
 
-> Parmi les personnes interpellées pour possession à Toronto, 86 % des personnes blanches ont été relâchées, contre 74 % des personnes noires — une cote environ 2,1 fois plus faible. Entre personnes de même sexe, de même situation d'emploi, de même nationalité et de mêmes antécédents, l'écart se resserre mais ne se referme pas : cote environ 1,5 fois plus faible, soit 84 % contre 79 % en proportions ajustées.
+> Parmi les personnes interpellées pour possession à Toronto, 86 % des personnes blanches ont été relâchées, contre 74 % des personnes noires : les personnes noires avaient environ 2,1 fois moins de chances d'être relâchées *plutôt que mises en garde à vue*. Entre personnes de même sexe, de même situation d'emploi, de même nationalité et de mêmes antécédents, l'écart se resserre mais ne se referme pas : environ 1,5 fois moins de chances, soit 84 % contre 79 % en proportions ajustées.
 
-Notons ce que les proportions ajustées permettent de dire et que le rapport de cotes `OR` ne permet pas. `1/1.48` est un nombre abstrait ; *84 % contre 79 %* est un énoncé sur des personnes : ce que deviendraient les pourcentages si les gens se ressemblaient réellement sur tous les autres prédicteurs choisis.
+Notons ce que les proportions ajustées permettent de dire et que le rapport de cotes `OR` ne permet pas. `1/1.48` est un nombre abstrait ; *84 % contre 79 %* est un énoncé sur des personnes : ce que deviendraient les pourcentages si les deux groupes avaient la même composition sur tous les autres prédicteurs choisis (on y revient plus bas).
 
 Au passage, à quoi le bloc **« Bilan du modèle »** sous chaque tableau correspond-il ? Il s’agit, littéralement, de son bilan de santé : 
 - Sur combien de personnes a-t-il été ajusté (`N`) ?
@@ -476,7 +476,7 @@ tab_reg(car_arrests, "released", c("colour", "sex", "employed", "citizen", "chec
 
 > Entre personnes de même sexe, de même situation d'emploi, de même nationalité et de mêmes antécédents, les personnes noires ont été relâchées **1,07 fois moins souvent** que les personnes blanches.
 
-Si l’on compte non pas en chances d’avoir été relâché, mais l’inverse : les personnes racisées comme noires ont 1,34 fois plus de chances d’avoir été mises en garde à vue. Le ratio n’est pas symétrique, c’est son problème, et il est donc toujours plus parlant lorsqu’on prend la catégorie rare que lorsqu’on prend la catégorie fréquente.
+Si l’on compte non pas en chances d’avoir été relâché, mais l’inverse : les personnes racisées comme noires ont été mises en garde à vue 1,34 fois plus souvent. Le ratio n’est pas symétrique, c’est son problème, et il est donc toujours plus parlant lorsqu’on prend la catégorie rare que lorsqu’on prend la catégorie fréquente.
 
 ```{r}
 tab_reg(car_arrests, "released", c("colour", "sex", "employed", "citizen", "checks"),
@@ -496,9 +496,13 @@ La différence marginale (visible avec le préfixe "m" dans le tableau) est la p
 
 **Un mot sur la lecture des pourcentages ajustés eux-mêmes**, qui constitue le bout du chemin de la modélisation.
 
-> La distribution réelle du sexe, de l'emploi, de la nationalité canadienne et des antécédents restant ce qu'elle est, si tout le monde dans le fichier avait été blanc, on estime que **84 %** auraient été relâchés ; si tout le monde avait été noir, **79 %** seulement.
+Le **pourcentage ajusté** est le pourcentage estimé de la modalité étudiée, tout le reste restant constant, c'est-à-dire **si ses membres avaient exactement la même composition que tout l'échantillon sur les autres prédicteurs choisis** : la même structure que l'échantillon sur chacun de ces prédicteurs, et sur toutes leurs combinaisons.
 
-Ce n'est pas le pourcentage d'une personne moyenne. C'est l'échantillon entier, compté deux fois : une fois comme si tout le monde était dans un groupe, une fois comme si tout le monde était dans l'autre, tout le reste étant laissé tel qu'il est réellement dans l’échantillon. C'est pour cela qu'elle se compare aux 86 % et 74 % observés sur la même ligne : **les mêmes personnes, mais une autre manière de les compter**.
+> Si les personnes noires interpellées avaient exactement la composition de tout le fichier en termes de sexe, d'emploi, de nationalité et d'antécédents, on estime que **79 %** d'entre elles auraient été relâchées ; à composition identique, les personnes blanches l'auraient été à **84 %**.
+
+Deux lignes ramenées à la même composition ne diffèrent plus que par le prédicteur étudié : c'est ainsi que le modèle isole l'effet de chaque prédicteur choisi. On gomme la composition réelle de chaque groupe, qui n'était pas la même : en réalité, les personnes noires interpellées avaient plus souvent des antécédents (2,1 fichiers de police en moyenne, contre 1,5 pour les personnes blanches), et étaient moins souvent en emploi ou de nationalité canadienne. Qu'on leur donne la composition de tout le fichier, et leurs 74 % montent à 79 % ; le pourcentage observé, c'est le même groupe avec sa propre composition. C'est une *estimation* du modèle : là où un groupe est presque absent d'une combinaison, le modèle la remplit en supposant que l'écart y est le même qu'ailleurs.
+
+Le même nombre se lit aussi dans l'autre sens : le sexe, l'emploi, la nationalité et les antécédents de chacun·e restant ce qu'ils sont, c'est tout le fichier compté deux fois, une fois comme si tout le monde était blanc (84 %), une fois comme si tout le monde était noir (79 %). Dans les deux lectures, ce n'est pas le pourcentage d'une personne moyenne : personne, dans le fichier, n'est homme à 48 %.
 
 ## Un « effet marginal » est un écart moyenné sur l’ensemble de la population
 
@@ -550,17 +554,17 @@ Observer l’ajustement entre les écarts observés et les écarts modélisés p
 
 ## Cinq manières dont l'ajustement peut déplacer l’effet observé
 
-Les étudiant·es s’attendent généralement à ce que l'ajustement réduise toujours les écarts par rapport aux chiffres observés, parce que c'est ce qu’il fait très souvent. Mais il y a bien cinq issues possibles, toutes rencontrées dans les données, et chaque ligne ci-dessous est un résultat réel commenté quelque part dans cet article :
+Les étudiant·es s’attendent généralement à ce que l'ajustement réduise toujours les écarts par rapport aux chiffres observés, parce que c'est ce qu’il fait très souvent. Mais il y a bien cinq issues possibles, toutes rencontrées dans les données, et chaque ligne ci-dessous est un résultat réel commenté quelque part dans cet article. Les trois premières répondent à la question qui compte d'abord pour l'interprétation : l'écart observé est-il expliqué par les autres variables choisies, pas du tout (il se confirme), en partie (il se réduit mais tient) ou tout entier (il disparaît) ?
 
-| ce qui se passe        | exemple                                                  | brut &rarr; ajusté                    |
-|:-----------------------|:---------------------------------------------------------|:--------------------------------------|
-| **l’écart tient bon**  | l'âge, sur le fait d'aller au cinéma (France)            | &minus;16,8 &rarr; &minus;17,1 points |
-| **l’écart se réduit**  | la couleur de peau, sur la mise en garde à vue (Toronto) | &minus;11,7 &rarr; &minus;5,2 points  |
-| **l’écart disparaît**  | le sexe, sur la mise en garde à vue (Toronto)            | &minus;3,1 &rarr; +0,1 point          |
-| **l’écart s’amplifie** | la classe sociale, sur le fait d'aller au cinéma (France)| &minus;21,3 &rarr; &minus;24,9 points |
-| **l’écart s'inverse**  | le sexe, sur l'admission à Berkeley (USA)                | &minus;14,2 &rarr; +1,9 point         |
+| ce qui se passe                  | exemple                                                  | brut &rarr; ajusté                    |
+|:---------------------------------|:---------------------------------------------------------|:--------------------------------------|
+| **l’écart se confirme**          | l'âge, sur le fait d'aller au cinéma (France)            | &minus;16,8 &rarr; &minus;17,1 points |
+| **l’écart se réduit mais tient** | la couleur de peau, sur la mise en garde à vue (Toronto) | &minus;11,7 &rarr; &minus;5,2 points  |
+| **l’écart disparaît**            | le sexe, sur la mise en garde à vue (Toronto)            | &minus;3,1 &rarr; +0,1 point          |
+| **l’écart s’amplifie**           | la classe sociale, sur le fait d'aller au cinéma (France)| &minus;21,3 &rarr; &minus;24,9 points |
+| **l’écart s'inverse**            | le sexe, sur l'admission à Berkeley (USA)                | &minus;14,2 &rarr; +1,9 point         |
 
-**Noir-blanc : l’écart se réduit.** Dans le cas des mises en garde à vue à Toronto, nous avons vu que l'effet de la couleur de peau perdait environ la moitié de sa taille. Une partie de ce qui ressemblait à un effet direct de la race assignée était l'emploi, la nationalité canadienne et les antécédents dans les relations avec la police (tous conséquences, d’une certaine manière, d’une certaine dimension du racisme structurel). Mais l’autre moitié, celle qui tient, pourrait *aussi* s’expliquer par une forme de racisation plus directe se jouant dans les interactions avec les policiers – ou par d’autres facteurs non mesurés ici.
+**Noir-blanc : l’écart se réduit mais tient.** Dans le cas des mises en garde à vue à Toronto, nous avons vu que l'effet de la couleur de peau perdait environ la moitié de sa taille. Une partie de ce qui ressemblait à un effet direct de la race assignée était l'emploi, la nationalité canadienne et les antécédents dans les relations avec la police (tous conséquences, d’une certaine manière, d’une certaine dimension du racisme structurel). Mais l’autre moitié, celle qui tient, pourrait *aussi* s’expliquer par une forme de racisation plus directe se jouant dans les interactions avec les policiers – ou par d’autres facteurs non mesurés ici.
 
 **Homme-femme : l’écart disparaît.** Dans les mêmes données, les femmes sont relâchées un peu plus souvent que les hommes (86 % contre 83 %, tout juste significatif). Pourtant dans le modèle, dès lors qu’on raisonne entre personnes comparables sur les variables choisies, l’effet se dissipe totalement :
 

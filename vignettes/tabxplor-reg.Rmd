@@ -521,7 +521,7 @@ tab_reg(gss_simple, "married", c("race", "age", "rincome", "relig"),
         measure = "difference", empirical = TRUE)
 ```
 
-Read the `race` block: "comparing Black and White respondents who are alike in income, age and religion, being Black is associated with a marriage rate **19.8 points lower**, on average". The crude `Obs_RD` beside it is the plain observed difference of percentages, `-21.2` — very close, so little of that gap is explained by age, income or religion. The **adjusted percentages** in the brackets say it the other way round: Black respondents marry at `30.9%` observed, and standardising their income, age and religion to the population mix moves that only to `31.5%`, against `51.3%` if everyone were White.
+Read the `race` block: "comparing Black and White respondents who are alike in income, age and religion, being Black is associated with a marriage rate **19.8 points lower**, on average". The crude `Obs_RD` beside it is the plain observed difference of percentages, `-21.2` — very close, so little of that gap is explained by age, income or religion. The **adjusted percentages** in the brackets say it the other way round: Black respondents marry at `30.9%` observed; matched to the whole sample in income, age and religion, an estimated `31.5%` would, against `51.3%` of White respondents matched the same way. (Or, read the other way round: the whole sample counted once as if everyone were Black, once as if everyone were White. The full reading is in `vignette("tabxplor-reading-a-regression")`.)
 
 #### "How many times as likely?": `measure = "ratio"`
 

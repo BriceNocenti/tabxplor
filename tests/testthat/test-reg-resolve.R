@@ -281,6 +281,18 @@ test_that("one grammar: a bare scalar, `default =`, and per-variable overrides",
 })
 
 
+test_that("a factor's reference can be given by its rank", {
+  d  <- anc_data()
+  f  <- function(ref) tab_reg(d, "married", c("race", "age"), family = "binomial", stats = FALSE,
+                              ref = ref)
+  lv <- levels(forcats::fct_drop(d$race))
+  by_rank <- f(c(race = 2))
+  expect_identical(as.character(by_rank$levels)[as.character(by_rank$var) == "race"][[1]], lv[[2]])
+  expect_identical(as.character(by_rank$levels), as.character(f(c(race = lv[[2]]))$levels))
+  expect_error(f(c(race = length(lv) + 1L)), "rank")
+})
+
+
 test_that("the grammar's refusals name the eligible set and the two vocabularies", {
   d <- anc_data()
   f <- function(...) tab_reg(d, "married", c("race", "age"), family = "binomial", stats = FALSE, ...)

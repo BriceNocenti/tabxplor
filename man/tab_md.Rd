@@ -18,7 +18,10 @@ tab_md(
   transpose = FALSE,
   var_names = NULL,
   css = NULL,
-  clipboard = FALSE,
+  target = NULL,
+  stars = NULL,
+  reading = FALSE,
+  clipboard = NULL,
   file = NULL,
   print = NULL,
   title = lifecycle::deprecated(),
@@ -32,7 +35,8 @@ A list of tables sharing the same \code{col_vars} (and no \code{tab_vars}) is me
 other list --- several \code{row_vars} and/or \code{tab_vars} --- is rendered one table after
 another, each keeping its own sub-tables.}
 
-\item{bold_references}{Bold reference/total rows with markdown \verb{**...**}.}
+\item{bold_references}{Set the label of the reference/total row and column in bold
+(\verb{**Ensemble**}). The cells themselves are never bold.}
 
 \item{special_formatting}{Passed to \code{\link[=format.tabxplor_fmt]{format()}}.
 When \code{TRUE}, shows "ref:" prefix on diff reference cells, "mean:" on ctr
@@ -42,7 +46,7 @@ totals, sigma on means.}
 (lossless -- the column grows); set a number to cap the label width. A markdown pipe
 cell cannot hold a raw newline, so md "wrapping" means "do not truncate".}
 
-\item{subtext}{Print chi2/footnotes below the table.}
+\item{subtext}{Print the footer lines below the table (\code{FALSE} writes the table alone).}
 
 \item{color}{When \code{TRUE} (default) and the table carries colours (e.g. built with
 \code{tab(..., color = "difference")}), each fmt cell is wrapped in a short pandoc
@@ -76,10 +80,25 @@ are the spanning row above their level columns. Level headers always keep their 
 renders coloured and compact on its own (default, from
 \code{getOption("tabxplor.tab_kable_css")}). Set \code{FALSE} inside an \code{.Rmd}/\code{.qmd} document once
 the host page brings the stylesheet (or call \code{\link{tab_css}} once at the top for the
-whole document) -- otherwise the \verb{<style>} block is duplicated per table. A plain uncoloured
-table renders byte-identical either way.}
+whole document) -- otherwise the \verb{<style>} block is duplicated per table. Ignored when
+\code{target = "slides"}.}
 
-\item{clipboard}{Copy output to clipboard via \code{clipr::write_clip()} (requires \pkg{clipr}).}
+\item{target}{What the table is written for. \code{"page"} (the default, from
+\code{getOption("tabxplor.md_target")}) wraps a styled table in a \verb{::: \{.tabxplor-tab\}} div
+with its stylesheet, its footer lines joined by hard breaks. \code{"slides"} writes the bare table,
+to paste into a presentation's notes: no div, no stylesheet, level labels cleaned
+(\code{cleannames}), no significance stars unless \code{stars = TRUE}, the column-variable names only
+where there are several column variables, and a footer of plain \code{Label : ...} lines --
+\code{Champ}, \code{Source} (from \code{subtext}, else a \code{...} placeholder to fill), \code{Note}, \code{Couleurs}.}
+
+\item{stars}{Show the significance stars in the cells. \code{NULL} (default): yes for \code{"page"}, no for
+\code{"slides"}, where the colours already say the difference.}
+
+\item{reading}{Add a \code{Lecture : ...} (reading) placeholder line to the footer of a \code{"slides"}
+table, to fill by hand.}
+
+\item{clipboard}{Copy output to clipboard via \code{clipr::write_clip()} (requires \pkg{clipr}).
+\code{NULL} (default): only for \code{target = "slides"} in an interactive session.}
 
 \item{file}{Path to write the markdown to a file. \code{NULL} (default) skips.}
 
@@ -102,13 +121,15 @@ and reaches a knitted document raw.
 }
 \description{
 The Markdown exporter behind \code{\link{tab_export}}: \code{tab_export(x, format = "md")} calls this.
+It writes a pipe table that reads as text: the column variables' names in italics on the header
+line, the reference row and column labelled in bold, an empty row or a thin empty column where a
+rule falls, and each coloured value in a pandoc span (\verb{[40 \%]\{.m1\}}).
 }
 \examples{
 \donttest{
 tab(forcats::gss_cat, race, marital, pct = "row") |> tab_md()
 tab(forcats::gss_cat, race, marital, pct = "row", color = "difference") |> tab_md()
 tab(forcats::gss_cat, race, marital, pct = "row", color = "difference") |>
-  dplyr::mutate(dplyr::across(dplyr::where(is_fmt), ~set_display(., "diff"))) |>
-  tab_md()
+  tab_md(target = "slides", lang = "fr", clipboard = FALSE)
 }
 }

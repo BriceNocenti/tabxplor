@@ -16,10 +16,10 @@ tab_pipe(tabs, ...)
 A character vector, one element per line.
 }
 \description{
-The markdown grid without the markup: one GFM pipe table, its unit line kept (\verb{<col\%>},
-\verb{<var>}), no colour spans, no footer and no stylesheet. It is what the console prints under a
-table for each of its subordinate tables (\code{\link{set_footer_tabs}}), the same shape a regression's
-\emph{shape table} takes there --- a grid one can read as text and paste anywhere.
+The markdown grid without the markup: one GFM pipe table, no colour spans, no footer and no
+stylesheet. It is what the console prints under a table for each of its subordinate tables
+(\code{\link{set_footer_tabs}}), the same shape a regression's \emph{shape table} takes there ---
+a grid one can read as text and paste anywhere.
 
 It is \code{\link{tab_md}} with three arguments fixed, not a second renderer: a pipe table that
 drifted from the markdown export would be a second answer to one question.

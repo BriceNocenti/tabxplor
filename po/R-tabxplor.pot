@@ -1601,3 +1601,40 @@ msgstr ""
 msgid ""
 "%s: cut into four bands, at its mean and one standard deviation either side."
 msgstr ""
+
+#: tab_md.R
+msgid "Reading"
+msgstr ""
+
+#: tab_md.R
+msgid "Field"
+msgstr ""
+
+#: tab_md.R
+msgid "Source"
+msgstr ""
+
+#: tab_md.R
+msgid "Note"
+msgstr ""
+
+#: tab_md.R
+msgid "Colours"
+msgstr ""
+
+#: tab_md.R
+msgid "row percentages"
+msgstr ""
+
+#: tab_md.R
+msgid "column percentages"
+msgstr ""
+
+#: tab_md.R
+msgid "percentages of the whole table"
+msgstr ""
+
+#: tab_md.R
+#, c-format
+msgid "%s: no observation"
+msgstr ""

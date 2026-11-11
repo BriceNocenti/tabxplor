@@ -1,39 +1,50 @@
-# PURPOSE: the Markdown exporter -- a plain, human-readable pipe table, colours as pandoc spans.
-# ROLE: a backend over tab_export_prep(), beside the html engine and tab_xl().
+# PURPOSE: the Markdown exporter -- a pipe table written in a small DIALECT, colours as pandoc spans.
+# ROLE: a backend over tab_export_prep(), beside the html engine and tab_xl(). Its output is read by
+#   pandoc, by tab_css()'s `:has()` rules (target "page"), by txtheme's `tableaux.lua` filter and by
+#   mdbooks' presentation grammar (target "slides"): the dialect is a CONTRACT with all four.
+# THE DIALECT (mdbooks dev/presentation/tableaux.md section 6), four reading rules:
+#   - `*Italic*` on the HEADER LINE = the column variables' names, each in the first cell of its
+#     block; the first BODY row then holds the modalities (the row variable in its corner, the
+#     reference column's label), and one empty row closes the header. Without names, the header line
+#     holds the modalities directly and no row closes it.
+#   - `*Italic*` in a first column with an empty header and a `--:` delimiter = the LABEL column: a
+#     row variable's name (merged row_vars) or a tab_vars level, on the first row of its group.
+#   - `**Bold**` on a LABEL (never in a cell) = the reference row / column, "Ensemble" in French.
+#   - An entirely empty row = a horizontal rule; an empty `| |` column (`|-|`) = a vertical rule,
+#     between column blocks and before the reference column only.
 # KEY CONSTRAINTS:
-#   - A PANDOC PIPE TABLE HAS ONE HEADER ROW, so the prep's other two (the col_var span and the UNIT
-#     row -- R/tab-export-prep.R) become BODY rows under the delimiter, in emphasis. WARNING:
-#     emphasis, not a `.tx-unit` span -- a span costs 13 characters of raw line width the fixed-width
-#     grid cannot absorb, and a monochrome table must carry no pandoc span at all.
-#   - Padding is monospace-precise (numbers right-aligned, pipes aligned), because the raw file is
-#     meant to be readable as text. A bold row may touch its pipes; a normal cell keeps a 1-space
-#     margin.
-#   - A COLOURED table wraps each fmt cell's PRIMARY TOKEN in a break-derived span
-#     `[<num>]{.class} (<aside>)`, the same rule html states: the span carries the value and the
-#     stars or marks it wears, the aside beside it stays plain. An uncoloured cell gets no span at
-#     all, and an uncoloured table is byte-identical to the plain padded layout: no span, no div.
-#   - ONE WIDTH INVARIANT: every cell's last text character lands on raw column 1 + num_width, so
-#     markup grows leftwards into the cell's own pad. md_cell_markup() is the ONE place that measures
-#     it (`pre` / `post`), read by both the width pass and the body loop -- they cannot disagree.
-#   - The class names are palette- and theme-INDEPENDENT (a slot, not a hex). tab_css(format = "md")
-#     maps them, which is what lets one stylesheet serve a whole document.
+#   - WARNING: ASCII SPACES ONLY, everywhere -- no U+00A0, no U+2007, no U+202F. An empty cell must be
+#     `:empty` for tab_css() and empty for the filter, and mdbooks refuses a no-break space in a `.md`.
+#     A single sanitising pass at the end (md_ascii_spaces) catches what a shared builder still writes.
+#   - Padding aligns the PIPES (each cell padded whole to its column's width): the raw file is meant
+#     to be read and retouched by hand. Nothing reads the alignment; a misaligned row renders the same.
+#   - A COLOURED cell wraps its PRIMARY TOKEN in `[...]{.class}` (the stars or marks it wears inside,
+#     an aside after it stays plain), the rule html states. The class names are palette- and
+#     theme-INDEPENDENT slots, which tab_css() maps.
+#   - The two targets write the SAME table; only what surrounds it differs: "page" keeps the
+#     `::: {.tabxplor-tab}` div and its stylesheet, "slides" writes the bare table, then its footer
+#     as plain `Label : ...` lines (Lecture, Champ, Source, Note, Couleurs) that mdbooks recognises.
+#   - A crosstab's chi2 rows never enter the grid (tab_export_prep(test_rows = FALSE)): they are a
+#     `Note:` sentence. A regression's fit block is part of its table and stays.
 #   - tab_md() RETURNS A `tabxplor_md`, the twin of tab_html()'s `tabxplor_kable`: a string that knows
-#     how to present itself in either medium (print() cats it, knit_print() hands it over raw). That
-#     is what lets options(tabxplor.print = "md") need no per-medium branch, and what makes a bare
-#     `|> tab_md()` in a knitted chunk emit markdown instead of a verbatim block.
+#     how to present itself in either medium (print() cats it, knit_print() hands it over raw).
 # See: CLAUDE.md section "tabxplor architecture" (exports and rendering); R/tab-css.R (the classes).
 
 #' Render a table as Markdown
 #'
 #' @description
 #' The Markdown exporter behind \code{\link{tab_export}}: `tab_export(x, format = "md")` calls this.
+#' It writes a pipe table that reads as text: the column variables' names in italics on the header
+#' line, the reference row and column labelled in bold, an empty row or a thin empty column where a
+#' rule falls, and each coloured value in a pandoc span (`[40 %]{.m1}`).
 #'
 #' @eval tab_args_rd("tab_md")
-#' @param bold_references Bold reference/total rows with markdown `**...**`.
+#' @param bold_references Set the label of the reference/total row and column in bold
+#'   (`**Ensemble**`). The cells themselves are never bold.
 #' @param special_formatting Passed to \code{\link[=format.tabxplor_fmt]{format()}}.
 #'   When `TRUE`, shows "ref:" prefix on diff reference cells, "mean:" on ctr
 #'   totals, sigma on means.
-#' @param subtext Print chi2/footnotes below the table.
+#' @param subtext Print the footer lines below the table (`FALSE` writes the table alone).
 #' @param theme Colour palette selector (as in \code{\link{tab_html}}); it only affects the CSS
 #'   emitted by `css = TRUE` / \code{\link{tab_css}}, since the span *class names* are palette- and
 #'   theme-independent. Accepts `"auto"` (follow the reader's colour scheme).
@@ -46,9 +57,21 @@
 #'   renders coloured and compact on its own (default, from
 #'   \code{getOption("tabxplor.tab_kable_css")}). Set `FALSE` inside an `.Rmd`/`.qmd` document once
 #'   the host page brings the stylesheet (or call \code{\link{tab_css}} once at the top for the
-#'   whole document) -- otherwise the `<style>` block is duplicated per table. A plain uncoloured
-#'   table renders byte-identical either way.
+#'   whole document) -- otherwise the `<style>` block is duplicated per table. Ignored when
+#'   `target = "slides"`.
+#' @param target What the table is written for. `"page"` (the default, from
+#'   \code{getOption("tabxplor.md_target")}) wraps a styled table in a `::: {.tabxplor-tab}` div
+#'   with its stylesheet, its footer lines joined by hard breaks. `"slides"` writes the bare table,
+#'   to paste into a presentation's notes: no div, no stylesheet, level labels cleaned
+#'   (`cleannames`), no significance stars unless `stars = TRUE`, the column-variable names only
+#'   where there are several column variables, and a footer of plain `Label : ...` lines --
+#'   `Champ`, `Source` (from `subtext`, else a `...` placeholder to fill), `Note`, `Couleurs`.
+#' @param stars Show the significance stars in the cells. `NULL` (default): yes for `"page"`, no for
+#'   `"slides"`, where the colours already say the difference.
+#' @param reading Add a `Lecture : ...` (reading) placeholder line to the footer of a `"slides"`
+#'   table, to fill by hand.
 #' @param clipboard Copy output to clipboard via \code{clipr::write_clip()} (requires \pkg{clipr}).
+#'   `NULL` (default): only for `target = "slides"` in an interactive session.
 #' @param file Path to write the markdown to a file. `NULL` (default) skips.
 #' @param print By default (`NULL`), `cat()` the markdown and return it invisibly -- except while a
 #'   document is being knitted, where the object is returned instead, so the chunk emits raw markdown
@@ -66,8 +89,7 @@
 #' tab(forcats::gss_cat, race, marital, pct = "row") |> tab_md()
 #' tab(forcats::gss_cat, race, marital, pct = "row", color = "difference") |> tab_md()
 #' tab(forcats::gss_cat, race, marital, pct = "row", color = "difference") |>
-#'   dplyr::mutate(dplyr::across(dplyr::where(is_fmt), ~set_display(., "diff"))) |>
-#'   tab_md()
+#'   tab_md(target = "slides", lang = "fr", clipboard = FALSE)
 #' }
 # === SECTION: the entry point ======================================================================
 
@@ -84,7 +106,10 @@ tab_md <- function(tabs,
                    transpose = FALSE,
                    var_names = NULL,
                    css = NULL,
-                   clipboard = FALSE,
+                   target = NULL,
+                   stars = NULL,
+                   reading = FALSE,
+                   clipboard = NULL,
                    file = NULL,
                    print = NULL,
                    title = lifecycle::deprecated(),
@@ -92,10 +117,15 @@ tab_md <- function(tabs,
                    ...) {
   tx_export_dots(rlang::list2(...), "tab_md", rlang::caller_env())
   .cb <- push_color_breaks(tabs); on.exit(pop_color_breaks(.cb), add = TRUE)
-  css   <- if (is.null(css))   isTRUE(tx_option("tab_kable_css")) else isTRUE(css)
+  target <- rlang::arg_match0(as.character(target %||% tx_option("md_target"))[1],
+                              c("page", "slides"), "target")
+  slides <- identical(target, "slides")
+  css    <- !slides && (if (is.null(css)) isTRUE(tx_option("tab_kable_css")) else isTRUE(css))
+  stars  <- if (is.null(stars)) !slides else isTRUE(stars)
   # cat() is a console convenience; while knitting, the OBJECT is the answer -- knit_print() emits it
   # raw, where a cat() would land in a verbatim block.
   print <- if (is.null(print)) !tx_knitting() else isTRUE(print)
+  clipboard <- if (is.null(clipboard)) slides && interactive() && !tx_knitting() else isTRUE(clipboard)
   # A knitr chunk's `tab.cap` is the caption when the call gives none -- read here rather than as a
   # default argument, so knitr can stay a Suggest (tx_knitr_opt() answers NULL outside a render).
   caption <- caption %||% tx_knitr_opt("tab.cap")
@@ -103,6 +133,9 @@ tab_md <- function(tabs,
     lifecycle::deprecate_soft("2.0.0", "tab_md(title)", "tab_md(caption)")
     caption <- title
   }
+  # DESIGN: on a slide the title already says the question, so the column-variable names line is
+  # written only where it tells two blocks apart (several column variables).
+  if (slides && is.null(var_names)) var_names <- md_slides_var_names(tabs)
   # `col_var_names` (md-only) generalised to the shared `var_names`, which also governs the row-variable
   # name and is honoured by every exporter. FALSE drops the col side of whatever `var_names` asks for,
   # so the two compose rather than fight.
@@ -134,7 +167,8 @@ tab_md <- function(tabs,
   prep <- tab_export_prep(tabs_x, backend = "md", drop_tab_vars = FALSE, wrap = NULL,
                           compute = compute, transpose = o$transpose,
                           theme = theme, var_names = o$var_names, list_method = TRUE,
-                          color_legend = color_legend, lang = lang, what = "tab_md()")
+                          color_legend = color_legend, lang = lang, what = "tab_md()",
+                          test_rows = FALSE)
 
   # WARNING: the POSITION, never imap()'s `i` -- a NAMED list makes `i` the name and `i == 1` silently
   # FALSE on every table, so the caption is dropped with no error. Same trap as xl_check_images().
@@ -142,35 +176,37 @@ tab_md <- function(tabs,
     rd  <- prep$tables[[i]]
     cap <- rd_caption(rd, if (i == 1L) caption else NULL)   # user caption= applies to the FIRST table
     txt <- md_render_one(rd, special_formatting = special_formatting, wrap_rows = wrap_rows,
-                         subtext = subtext, color = color, css = css, lang = lang,
-                         title = cap,
-                         theme = theme)
+                         subtext = subtext, color = color, lang = lang, title = cap,
+                         theme = theme, target = target, stars = stars, reading = reading,
+                         bold_references = bold_references)
     # the NOTES this table carries -- a character grid, and the regression's observed curves where the
     # base-count cell cannot hold them -- as pipe tables of their own below its footer.
     for (nt in footer_notes(tabs_list[[i]], "md"))
       txt <- paste(c(txt, "", note_md(nt)), collapse = "\n")
     txt
   })
-  md_text <- paste(parts, collapse = "\n\n")
+  md_text <- md_ascii_spaces(paste(parts, collapse = "\n\n"))
 
-  # a STYLED table is wrapped in a pandoc fenced div: pandoc emits a BARE `<table>` for a pipe table,
-  # which none of tab_css()'s `.tabxplor-tab ...` rules can reach, so `::: {.tabxplor-tab}` (rendered
-  # as `<div class="tabxplor-tab">`) is the hook every selector needs. The div is DECOUPLED from
-  # `<style>`: a table is styled when it is coloured OR `css = TRUE`, so the "one tab_css() per
-  # document" workflow reaches a coloured `tab_md(css = FALSE)` too. A plain uncoloured table stays
-  # byte-identical (no div).
+  # a STYLED page table is wrapped in a pandoc fenced div: pandoc emits a BARE `<table>` for a pipe
+  # table, which none of tab_css()'s `.tabxplor-tab ...` rules can reach, so `::: {.tabxplor-tab}` is
+  # the hook every selector needs. The div is DECOUPLED from `<style>`: a table is styled when it is
+  # coloured OR `css = TRUE`, so the "one tab_css() per document" workflow reaches a coloured
+  # `tab_md(css = FALSE)` too. A plain uncoloured table gets no div, and a slide never does.
   any_color <- any(vapply(prep$tables, function(x) isTRUE(x$roles$has_color), logical(1)))
-  styled    <- any_color || isTRUE(css)
-  if (styled) md_text <- paste0("::: {", paste0(".", c("tabxplor-tab", tx_palette_class(theme)),
-                                                  collapse = " "), "}\n", md_text, "\n:::")
+  if (!slides && (any_color || isTRUE(css)))
+    md_text <- paste0("::: {", paste0(".", c("tabxplor-tab", tx_palette_class(theme)),
+                                      collapse = " "), "}\n", md_text, "\n:::")
   if (isTRUE(css)) {
     md_text <- paste0(tab_css(theme = theme, format = "html", style_tag = TRUE), "\n\n", md_text)
   }
 
   if (!is.null(file)) writeLines(md_text, file)
   if (clipboard) {
-    if (isTRUE(tx_need_pkg("clipr", "Copying to the clipboard", severity = "inform")))
+    if (isTRUE(tx_need_pkg("clipr", "Copying to the clipboard", severity = "inform")) &&
+        clipr::clipr_available()) {
       clipr::write_clip(md_text)
+      if (slides) cli::cli_inform(c("v" = "Table copied to the clipboard."))
+    }
   }
   md_text <- new_tabxplor_md(md_text)
   if (print) {
@@ -178,6 +214,15 @@ tab_md <- function(tabs,
     return(invisible(md_text))
   }
   md_text
+}
+
+# "rows" (the row variable in the corner) unless the table has several column variables, whose
+# blocks only their names tell apart -- then "both".
+md_slides_var_names <- function(tabs) {
+  t1 <- if (is.data.frame(tabs) || !is.list(tabs) || !length(tabs)) tabs else tabs[[1L]]
+  cv <- tryCatch(as.character(tab_get_vars(t1, "col_vars")$col_vars),
+                 error = function(e) character(0))
+  if (sum(is_real_col_var(cv)) > 1L) "both" else "rows"
 }
 
 
@@ -231,488 +276,259 @@ md_plain_pipe <- function(df) {
   paste(lines, collapse = "\n")
 }
 
-# Renders ONE prepared table (`rd`, from tab_export_prep) to a markdown string -- tab_md() joins the
-# parts and handles file/clipboard/print. When the table carries colours, every fmt cell is wrapped in
-# a pandoc bracketed span `[<num>]{.class}` (uncoloured cells get the neutral `.n`), keeping the
-# numbers aligned in raw text; an uncoloured table renders the byte-identical plain padded table.
-md_render_one <- function(rd, special_formatting, wrap_rows, subtext,
-                          color = TRUE, css = FALSE, lang = NULL, title = NULL,
-                          theme = NULL) {
+# Renders ONE prepared table (`rd`, from tab_export_prep) to a markdown string in the dialect (see the
+# file header) -- tab_md() joins the parts and handles the div, file, clipboard and print.
+md_render_one <- function(rd, special_formatting = TRUE, wrap_rows = NULL, subtext = TRUE,
+                          color = TRUE, lang = NULL, title = NULL, theme = NULL,
+                          target = "page", stars = TRUE, reading = FALSE,
+                          bold_references = TRUE) {
   if (isTRUE(rd$vars$degrade)) {
     if (isTRUE(rd$vars$notify)) tab_degrade_inform(rd$vars)
     return(md_plain_pipe(rd$tab))
   }
+  slides <- identical(target, "slides")
+  lg     <- legend_resolve_lang(lang)
+  tabs   <- rd$tab
+  nr     <- nrow(tabs); nc <- ncol(tabs); nms <- names(tabs)
+  src    <- if (is.null(rd$color_src)) tabs else rd$color_src
+  is_reg <- isTRUE(tryCatch(tab_is_reg(src), error = function(e) FALSE))
+  tot_row_word <- md_total_word(lg, "row")
+  tot_col_word <- md_total_word(lg, "col")
 
-  tabs         <- rd$tab
-  subtext_text <- if (subtext) rd$subtext else character(0)
+  num <- unname(rd$roles$fmt_mask) | nms %in% names(rd$ann)       # a transposed grid has no fmt
+  label_cols <- unname(rd$roles$label_cols)
+  label_cols <- label_cols[!is.na(label_cols) & label_cols <= nc]
+  label_runs <- rd$roles$label_runs[!is.na(unname(rd$roles$label_cols)) &
+                                      unname(rd$roles$label_cols) <= nc]
+  totrows <- rd$roles$totrows %||% integer(0)
+  totcols <- unname(rd$roles$totcols %||% integer(0))
+  lvl_col <- rd$roles$row_var_col %||% integer(0)
+  # a label is text: escape what pandoc would read as a cell edge, emphasis or math; on a slide,
+  # strip the "1-" codes and "(...)" asides (cleannames) a level label carries.
+  lbl <- function(x) {
+    x <- as.character(x); x[is.na(x)] <- ""
+    if (slides) x <- md_cleannames(x)
+    md_escape_text(x)
+  }
 
-  # the LABEL columns (a merged table's synthetic name column, or the kept tab_vars) and their runs.
-  label_cols   <- rd$roles$label_cols
-  label_runs   <- rd$roles$label_runs
-  var_name_col <- rd$roles$var_name_col
-
-  # the whole footer prose (weight -> Model: -> colour legend -> stars -> user subtext) via the ONE
-  # shared builder; the break-words use the same pandoc span classes as the cells (both call
-  # tx_slot_class()), so tab_css() colours them identically. The source is `rd$color_src` for a
-  # transposed model (whose rd$tab is plain character), so weight/stars/legend read the right
-  # attributes. Legend only when coloured.
-  src          <- if (is.null(rd$color_src)) tabs else rd$color_src
-  subtext_text <- rd_blocks(src, "md", theme = theme, want_legend = isTRUE(rd$want_legend),
-                            subtext = subtext_text, lang = lang,
-                            host = !isTRUE(rd$subordinate))
-
-  # md drops the trailing separator (no line after the last row); the prep's new_group is the base.
-  new_group <- rd$roles$new_group
-  new_group <- new_group[new_group < nrow(tabs)]
-
-  fmt_mask   <- rd$roles$fmt_mask
-  fmt_cols   <- rd$roles$fmt_cols
-  other_cols <- rd$roles$other_cols
-  col_var_map   <- rd$roles$col_var_map
-  real_col_vars <- rd$roles$real_col_vars
-  has_multi_col_vars <- length(real_col_vars) > 1
-  bold_rows  <- rd$bold_rows
-  cvh        <- rd$col_var_header      # spanning names + suffix-stripped level labels
-
-  # md-local: positions where a REAL col_var changes (span-header separators), through the shared
-  # roles_col_var_edges() -- md's convention is the right edge of each block, counting a transition
-  # only between two REAL col_vars, so a helper column (`n`, a total) never opens a span block.
-  new_col_var <- if (has_multi_col_vars)
-    roles_col_var_edges(col_var_map, other_cols, real_col_vars,
-                        side = "right", real_only = TRUE) else integer(0)
-
-  # --- Step 6: Format all cells to character ---
-  # the reference masks are reused from the prep's `ann` (.ref) so format() does not re-run
-  # get_reference(). stars = TRUE right-pads the star field so numbers stay aligned; trim only the
-  # leading side to preserve that trailing pad. bold_split = TRUE also attaches the primary token's
-  # RANGE on the UN-trimmed string; trimming the left shifts it by the spaces removed.
-  # THREE numbers come out of it, and they are what the whole layout reads:
-  #   `s` the span's start, `b` the BOLD's end (the value), `e` the SPAN's end (value + its stars or
-  #   marks -- a supporting piece that must take the cell's colour, not the aside's plain ink).
-  # `s = NA` means "this cell has no primary at all" -> no span, no bold (a `{n_range}` Total cell).
-  fmt_out <- purrr::imap(tabs, \(col, nm) {
+  # --- the cells ----------------------------------------------------------------------------------
+  cells <- matrix("", nr, nc)
+  dash_used <- FALSE
+  fr <- identical(lg, "fr")
+  for (j in seq_len(nc)) {
+    col <- tabs[[j]]
+    if (j %in% label_cols) next
     if (is_fmt(col)) {
-      # pad the VALUE-INTERNAL alignment with a FIGURE SPACE, not ASCII: rendered to html the cells sit
-      # in a PROPORTIONAL font, where an ASCII space is half a digit wide and CSS collapses runs of
-      # them ("100% (n=  673)" arrives ragged); a figure space is a digit wide and never collapses.
-      # `format()`'s internal pad only -- the CELL-EDGE pad (pad_cell / md_color_cell) stays ASCII on
-      # purpose, since pandoc must see an empty cell as `<td></td>` (`:empty`) for the spacer/blank-row
-      # mechanisms to key on. nchar is unchanged (one codepoint either way).
-      raw     <- format(col, special_formatting = special_formatting, na = "", stars = TRUE,
-                        theme = if (isTRUE(color)) theme else NULL,
-                        bold_split = TRUE, pad = fig_space,
-                        .ref = ann_ref(rd$ann[[nm]]))
-      pn      <- attr(raw, "primary_nchar")
-      pf      <- attr(raw, "primary_from")
-      sfx     <- attr(raw, "suffix_nchar") %||% 0L      # the stars / marks run, a column-wide width
-      trimmed <- trimws(raw, which = "left", whitespace = "[\\h\\v]")
-      lead    <- nchar(raw) - nchar(trimmed)
-      trimmed[is.na(trimmed)] <- ""
-      n <- nchar(trimmed)
-      if (is.null(pn)) {                                # no recorded range: the cell IS its primary
-        list(txt = trimmed, s = rep(1L, length(col)), b = n, e = n)
-      } else {
-        st <- pmax(1L, pf - lead)                       # the trim only ever eats the primary's own pad
-        bd <- pf + pn - 1L - lead
-        en <- pmin(n, bd + sfx)
-        none <- is.na(pn) | pn == 0L | bd < st
-        st[none] <- NA_integer_; bd[none] <- NA_integer_; en[none] <- NA_integer_
-        if (color_whole_cell_opt()) { st[!none] <- 1L; en[!none] <- n[!none] }
-        list(txt = trimmed, s = st, b = bd, e = en)
+      cells[, j] <- md_fmt_cells(col, rd$ann[[nms[j]]], stars = stars,
+                                 special_formatting = special_formatting,
+                                 theme = if (isTRUE(color)) theme else NULL, fr = fr)
+      # WARNING: an empty cell IS a rule in the dialect, so a missing value is written as a dash --
+      # on a crosstab's graded rows only (a regression grid is sparse by construction).
+      if (!is_reg) {
+        miss <- !nzchar(cells[, j]) & get_row_kind(col) %in% c("data", "total")
+        if (any(miss)) { cells[miss, j] <- "\u2014"; dash_used <- TRUE }
       }
+    } else if (num[j]) {
+      cells[, j] <- md_char_cells(col, rd$ann[[nms[j]]], fr = fr)
     } else {
-      # a `|` in a level or tab_var label would open a spurious cell and desync the row's column count;
-      # pandoc renders `\|` as a literal pipe. Only the non-fmt (label) columns can contain one.
-      txt <- gsub("|", "\\|", as.character(col), fixed = TRUE)
-      list(txt = txt, s = rep(1L, length(col)), b = nchar(txt), e = nchar(txt))
-    }
-  })
-  cell_data <- as.data.frame(lapply(fmt_out, `[[`, "txt"), stringsAsFactors = FALSE)
-  # the primary token's ranges per cell (see Step 6's comment): span start, bold end, span end
-  s_mat <- do.call(cbind, lapply(fmt_out, `[[`, "s"))
-  b_mat <- do.call(cbind, lapply(fmt_out, `[[`, "b"))
-  e_mat <- do.call(cbind, lapply(fmt_out, `[[`, "e"))
-
-  # Truncate row labels (10f: only when wrap_rows is set; default NULL = lossless, column grows).
-  # A pipe cell cannot hold a raw newline, so md "wrap" means "do not truncate by default".
-  if (!is.null(wrap_rows)) {
-    for (j in other_cols) {
-      cell_data[[j]] <- tx_str_trunc(cell_data[[j]], wrap_rows)
+      v <- lbl(col)
+      if (!is.null(wrap_rows)) v <- tx_str_trunc(v, wrap_rows)
+      cells[, j] <- v
     }
   }
+  # the reference label: the total rows say "Ensemble" (French) whatever the build wrote ("Total
+  # 2000" included -- the label column names the group), and every reference row is bold.
+  if (length(lvl_col) == 1L) {
+    cells[totrows, lvl_col] <- tot_row_word
+    bold_rows <- if (bold_references) union(rd$bold_rows %||% integer(0), totrows) else integer(0)
+    bold_rows <- bold_rows[nzchar(cells[bold_rows, lvl_col])]
+    cells[bold_rows, lvl_col] <- paste0("**", cells[bold_rows, lvl_col], "**")
+  }
 
-  # name each block ONCE -- blank every label cell that is not a run start (the run model is the prep's,
-  # shared with the html rowspan and the Excel merge). The name column is ITALIC (mirrors the col_var
-  # name row below); tab_var cells stay plain, since their values ARE levels ("Male"), not names. Done
-  # BEFORE the width pass, so the markup is measured.
-  # `styled`: in a styled table (rendered to html) a blanked continuation LABEL cell must be a
-  # non-breaking space, not "" -- an :empty <td> makes the CSS col_var-separator rule misfire (a
-  # "ragged" leftmost border on continuation rows). Plain tables keep "".
-  do_color <- isTRUE(rd$roles$has_color)
-  styled   <- do_color || isTRUE(css)
-  blank_lbl <- if (styled) "\u00a0" else ""
-  for (k in seq_along(label_cols)) {
-    idx <- label_cols[[k]]
-    if (is.na(idx) || idx > length(cell_data)) next
-    show <- label_runs[[k]]$show
-    cell_data[[idx]][!show] <- blank_lbl
-    if (idx %in% unname(var_name_col)) {
-      nz <- show & nzchar(cell_data[[idx]]) & !is.na(cell_data[[idx]]) & cell_data[[idx]] != blank_lbl
-      cell_data[[idx]][nz] <- paste0("*", cell_data[[idx]][nz], "*")
+  # --- rows: groups, the shared total, the rules ------------------------------------------------
+  new_group <- rd$roles$new_group %||% nr
+  grp  <- vapply(seq_len(nr), function(i) sum(new_group < i) + 1L, integer(1))
+  keep <- rep(TRUE, nr)
+  # DESIGN: merged row variables describe ONE population, so their identical Total rows are said once,
+  # at the end, in a group of their own. Totals that differ (a variable's own missing values) stay
+  # with their block.
+  if (isTRUE(rd$vars$compacted) && !length(rd$vars$tab_vars) && length(totrows) >= 2L) {
+    sig <- apply(cells[totrows, num, drop = FALSE], 1L, paste, collapse = "\r")
+    if (length(unique(sig)) == 1L) {
+      keep[utils::head(totrows, -1L)] <- FALSE
+      grp[utils::tail(totrows, 1L)] <- max(grp) + 1L
     }
   }
+  # a group made only of totals (the shared Total, the tab_vars' total table) names no variable.
+  tot_only <- vapply(split(seq_len(nr), grp), function(r) all(r[keep[r]] %in% totrows), logical(1))
 
-  is_right <- fmt_mask  # named logical: TRUE for fmt (right-aligned) columns
-
-  # the spacer-column set. Plain tables keep ONLY the col_var-group spacers; a STYLED table adds thin
-  # spacer columns at the interior boundaries other exports draw as vertical rules (levels|first
-  # number, numbers|Total, right of Total), reusing the :empty -> CSS border-left mechanism.
-  # `md_insert_col_sep` inserts a spacer AFTER each index in `sep_after`; `has_sep` enables it.
-  sep_after <- new_col_var
-  if (styled) {
-    fmt_idx   <- which(unname(fmt_mask))
-    tot_idx   <- rd$roles$totcols
-    extra     <- integer(0)
-    if (length(fmt_idx)) {
-      first_fmt <- min(fmt_idx)
-      if (first_fmt > 1L) extra <- c(extra, first_fmt - 1L)        # levels | first number
+  # the LABEL column: each variable's name / tab_var level, italic, on its group's first row.
+  lab <- NULL
+  if (length(label_cols)) {
+    lab <- character(nr)
+    for (k in seq_along(label_cols)) {
+      show <- label_runs[[k]]$show
+      v    <- lbl(tabs[[label_cols[k]]])
+      on   <- show & nzchar(v)
+      lab[on] <- ifelse(nzchar(lab[on]), paste(lab[on], paste0("*", v[on], "*")), paste0("*", v[on], "*"))
     }
-    if (length(tot_idx)) extra <- c(extra, min(tot_idx) - 1L, max(tot_idx))  # numbers|Total, right of Total
-    sep_after <- sort(unique(c(new_col_var, extra[extra >= 1L])))
-  }
-  has_sep <- length(sep_after) > 0L
-
-  # blank out the label columns' header names (they label sub-tables, not real columns): the `""`
-  # sentinel drives `col_names` at Step 7. WARNING: this is NOT the prep's header blanking and must not
-  # be folded into it -- the prep keeps a real variable name (`marital`) in cvh$clean for the backends
-  # that show it, while md renders every label column's name as a body row instead.
-  for (idx in unname(label_cols))
-    if (!is.na(idx) && idx <= length(cell_data)) names(cell_data)[idx] <- ""
-
-  # --- Step 6b: per-cell pandoc span attributes (colour) ---
-  # a table is "coloured" iff some fmt column carries a colour measure; attr_mat holds the per-cell
-  # "{.class}" string (fmt columns only; "" = no span), a pure function of the palette slot the engine
-  # already assigned -- names match tab_kable()'s <td> classes, both styled by one tab_css() stylesheet.
-  # in a styled table (rendered to html), spaces in a multi-word LEVEL/label let the host wrap it
-  # mid-name -- replaced with a non-breaking space so it holds on one line. nchar is unchanged (U+00A0
-  # is one codepoint), so the raw-text column layout stays byte-identical; an unstyled table keeps
-  # ASCII spaces so its GFM output stays byte-clean.
-  if (styled) for (j in other_cols) {
-    nz <- nzchar(cell_data[[j]]) & !is.na(cell_data[[j]])
-    cell_data[[j]][nz] <- gsub(" ", "\u00a0", cell_data[[j]][nz], fixed = TRUE)
-  }
-  attr_mat <- NULL
-  if (do_color) {
-    attr_mat <- matrix("", nrow = nrow(cell_data), ncol = ncol(cell_data))
-    for (k in seq_along(fmt_cols)) {
-      nm  <- names(fmt_cols)[k]
-      j   <- fmt_cols[[k]]
-      a   <- rd$ann[[nm]]
-      # a wrong length here yields NA absorbed into "" by tx_slot_class() -- silently uncoloured
-      # cells instead of an error -- so it is asserted rather than left to that fallback.
-      slot <- function(v) {
-        if (is.null(v)) return(integer(nrow(cell_data)))
-        stopifnot(length(v) == nrow(cell_data))
-        v
+    lab[tot_only[as.character(grp)]] <- ""
+    # the name moves to the group's first KEPT row
+    for (g in unique(grp)) {
+      r <- which(grp == g)
+      first_named <- r[nzchar(lab[r])][1L]
+      first_kept  <- r[keep[r]][1L]
+      if (!is.na(first_named) && !is.na(first_kept) && first_named != first_kept) {
+        lab[first_kept] <- lab[first_named]; lab[first_named] <- ""
       }
-      ts  <- slot(a$text_slot)
-      bs  <- slot(a$bg_slot)
-      attr_mat[, j] <- vapply(seq_len(nrow(cell_data)),
-                              function(i) md_span_attr(ts[i], bs[i]),
-                              character(1))
     }
   }
 
-  # --- Step 7: Compute column widths ---
-  n_rows <- nrow(cell_data)
-  n_cols <- ncol(cell_data)
-  # the level-header row uses the suffix-stripped labels (the col_var name is in the span row above).
-  col_names <- cvh$clean
-  # nbsp: the blank row_var/tab_var header cell must not be :empty in a styled table, or the thead
-  # col_var-separator rule draws a stray left border on it. Spacer headers stay ASCII (:empty).
-  col_names[names(cell_data) == ""] <- if (styled) "\u00a0" else ""
+  # --- columns: the label column, then the grid, a thin spacer between blocks -------------------
+  grid_cols <- setdiff(seq_len(nc), label_cols)
+  blocks    <- rd$roles$col_blocks
+  if (length(blocks) != nc) blocks <- seq_len(nc)
+  spacer_after <- vapply(seq_along(grid_cols), function(k) {
+    j <- grid_cols[k]; nx <- grid_cols[k + 1L]
+    !is.na(nx) && num[j] && num[nx] && (blocks[j] != blocks[nx] || nx %in% totcols)
+  }, logical(1))
 
-  # For each cell, compute the raw text width
-  cell_widths <- matrix(0L, nrow = n_rows, ncol = n_cols)
-  for (j in seq_len(n_cols)) {
-    cell_widths[, j] <- nchar(cell_data[[j]])
-  }
-  header_widths <- nchar(col_names)
-  # THE UNIT ROW IS A HEADER ROW, so it sizes its column like one -- a "<row% (n)>" tag is regularly
-  # wider than the level name above it, and without this the cell overflowed and every pipe below it
-  # stepped right.
-  if (!is.null(cvh$unit))
-    header_widths <- pmax(header_widths, ifelse(nzchar(cvh$unit), nchar(cvh$unit) + 2L, 0L))
-
-  # `bold_rows` is a pure ROW set, so a bold row would bold the LABEL cell too -- the label columns opt
-  # out here, at the consumer (the prep cannot know a backend's markup). This is the ONE definition:
-  # the width pass below and the Step-11 body loop must charge the same markup, or the column over-pads.
-  no_bold      <- seq_len(n_cols) %in% label_cols
-  bold_rows_of <- function(j) if (no_bold[j]) integer(0) else bold_rows
-
-  # --- Step 7b: the markup of every coloured cell, built ONCE -------------------------------------
-  # md_cell_markup() is the one definition; the width pass and the Step-11 body loop read the SAME
-  # `pre` / `post`, so a column can never over- or under-pad.
-  mk_str  <- matrix("", n_rows, n_cols)
-  mk_pre  <- matrix(0L, n_rows, n_cols)
-  mk_post <- matrix(0L, n_rows, n_cols)
-  attr_width <- integer(n_cols)
-  if (do_color) for (j in which(is_right)) {
-    nz <- nzchar(cell_data[[j]])
-    # the attr is padded to the column's widest, so the closing `}` -- and every coloured cell's
-    # number -- line up in the raw file (pandoc ignores spaces inside `{...}`).
-    attr_width[j] <- if (any(nz)) max(nchar(attr_mat[nz, j])) else 0L
-    bj <- seq_len(n_rows) %in% bold_rows_of(j)
-    for (i in seq_len(n_rows)) {
-      m <- md_cell_markup(cell_data[[j]][i], attr_mat[i, j], bj[i],
-                          s_mat[i, j], e_mat[i, j], b_mat[i, j], attr_width[j])
-      mk_str[i, j] <- m$str; mk_pre[i, j] <- m$pre; mk_post[i, j] <- m$post
-    }
-  }
-
-  # Column width = max of display widths:
-  #   right-aligned normal: nchar + 3 (1 leading + 2 trailing for bold zone)
-  #   left-aligned normal:  nchar + 2 (1 space each side)
-  #   bold cell:            nchar + 4 (**...**)
-  #   header:               nchar + 2
-  # A COLOURED fmt column reads the same 3-column margin, and everything else is measured from the
-  # markup actually built: `num_width` is the widest cell UP TO its last text character (value plus
-  # the markup preceding it), `post_width` the widest run trailing it. So the invariant holds whatever
-  # a cell contains: every cell's last text character lands on raw column 1 + num_width.
-  col_width  <- integer(n_cols)
-  num_width  <- integer(n_cols)
-  post_width <- integer(n_cols)
-  for (j in seq_len(n_cols)) {
-    if (do_color && is_right[j]) {
-      nonempty <- nzchar(cell_data[[j]])
-      num_width[j]  <- if (any(nonempty)) max(cell_widths[nonempty, j] + mk_pre[nonempty, j]) else 0L
-      post_width[j] <- if (any(nonempty)) max(mk_post[nonempty, j]) else 0L
-      col_width[j]  <- max(num_width[j] + post_width[j] + 3L, header_widths[j] + 2L)
+  # --- the header -------------------------------------------------------------------------------
+  cvh <- rd$col_var_header
+  modal <- rep("", nc)
+  bold_hdr <- if (bold_references)
+    union(totcols, which(nms %in% (rd$bold_cols %||% character(0)))) else integer(0)
+  stored_col_total <- tab_total_names()[["col"]]
+  for (j in grid_cols) {
+    if (num[j]) {
+      h <- cvh$clean[j] %||% nms[j]
+      if (j %in% totcols && identical(h, stored_col_total)) h <- tot_col_word
+      h <- lbl(h)
+      if (j %in% bold_hdr && nzchar(h)) h <- paste0("**", h, "**")
+      modal[j] <- h
+    } else if (length(lvl_col) == 1L && j == lvl_col && isTRUE(rd$vars$compacted)) {
+      modal[j] <- ""                                         # merged row_vars: no single name
     } else {
-      margin <- if (is_right[j]) 3L else 2L
-      widths <- cell_widths[, j] + margin  # normal cells
-      bj     <- bold_rows_of(j)
-      # a cell with no primary at all is never bolded, so it is charged nothing for it
-      if (length(bj) > 0) widths[bj] <- cell_widths[bj, j] + ifelse(is.na(s_mat[bj, j]), 0L, 4L)
-      col_width[j] <- max(c(widths, header_widths[j] + 2L))
+      modal[j] <- md_escape_text(cvh$clean[j] %||% "")
     }
   }
-
-  # --- Helper: pad a cell ---
-  # is_right: TRUE for fmt (right-aligned), FALSE for text (left-aligned)
-  # is_bold: TRUE to wrap with **
-  # s/b: the primary token's range (`s = NA` -> the cell has no primary, so nothing is bolded).
-  pad_cell <- function(text, width, is_right, is_bold, s = NA_integer_, b = NA_integer_) {
-    if (is_bold && !is.na(s) && nchar(text) > 0) {
-      bold_text <- md_bold(text, s, b)                    # partial (composite) or whole-cell bold
-      if (is_right) {
-        tx_pad(bold_text, width, "left")
-      } else {
-        tx_pad(bold_text, width, "right")
-      }
-    } else {
-      # Non-bold, or bold with empty text (just pad normally)
-      if (is_right) {
-        # Right-align: pad text to (width - 2) then add 2 trailing spaces
-        paste0(tx_pad(text, width - 2L, "left"), "  ")
-      } else {
-        # Left-align: 1 leading space + text padded to (width - 2) + 1 trailing space
-        paste0(" ", tx_pad(text, width - 2L, "right"), " ")
-      }
-    }
-  }
-
-  # --- Step 8: the col_var-name row ---
-  # WARNING: this row is a BODY row, emitted AFTER the delimiter (see Step 13) -- pandoc pipe tables
-  # have no two-row header: placed above the level-name header it silently rendered the whole table as
-  # a line-block, not a table (verified with pandoc 3.7). Below the delimiter it parses, styled as
-  # data: the name sits in the FIRST cell of its group (pandoc pipe tables cannot colspan a centred
-  # span), italic, so it reads as a sub-heading rather than a value.
-  # `var_names` drops it by blanking `cvh$label` in the prep, so this gate needs no argument of its own.
-  col_var_header_line <- NULL
-  if (any(nzchar(cvh$label))) {
-    # grouped by tab_header_runs() (the shared RLE). The name sits in the FIRST cell of its run
-    # (italic), the rest are width-padded blanks -- one cell PER column, since a pipe row must keep the
-    # table's cell count. A long name simply overflows its own cell: the row is deliberately not
-    # pipe-ALIGNED, because padding to it would widen every column below it. Routed through
-    # md_insert_col_sep(sep_after) exactly like the body, so the spacer columns line up across rows.
-    # a span belonging to a SUB-POPULATION composes on ONE line ("*2000 marital*"): md is the one
-    # backend that cannot draw two lines in a cell (a pipe row IS one line).
+  names_line <- rep("", nc)
+  if (!is.null(cvh$label) && any(nzchar(cvh$label[num]))) {
     runs <- tab_header_runs(cvh$label, cvh$group)
-    span_cells <- md_pad_blank(col_width, styled)
-    col_start  <- 1L
+    at <- 1L
     for (r in seq_along(runs$labels)) {
-      if (nzchar(runs$labels[r]))
-        span_cells[col_start] <- tx_pad(paste0(" *", fmt_col_block(runs$labels[r], runs$groups[r])$label, "*"), col_width[col_start], "right")
-      col_start <- col_start + runs$spans[r]
-    }
-    col_var_header_line <- md_insert_col_sep(span_cells, sep_after, n_cols, has_sep)
-  }
-
-  # THE UNIT ROW -- what each column HOLDS (see the file header): a BODY row, italic, sitting directly
-  # under the name row, inside the header block the blank underline closes.
-  unit_line <- NULL
-  if (!is.null(cvh$unit) && any(nzchar(cvh$unit))) {
-    unit_cells <- md_pad_blank(col_width, styled)
-    for (j in which(nzchar(cvh$unit))) {
-      txt <- paste0("*", cvh$unit[j], "*")
-      unit_cells[j] <- if (is_right[j])
-        paste0(tx_pad(txt, col_width[j] - 2L, "left"), "  ")
-      else
-        paste0(" ", tx_pad(txt, col_width[j] - 2L, "right"), " ")
-    }
-    unit_line <- md_insert_col_sep(unit_cells, sep_after, n_cols, has_sep)
-  }
-
-  # --- Step 9: Build level-names header row ---
-  header_cells <- character(n_cols)
-  for (j in seq_len(n_cols)) {
-    header_cells[j] <- if (is_right[j]) {
-      # Right-aligned header
-      paste0(tx_pad(col_names[j], col_width[j] - 2L, "left"), "  ")
-    } else {
-      # Left-aligned header
-      paste0(" ", tx_pad(col_names[j], col_width[j] - 2L, "right"), " ")
+      if (nzchar(runs$labels[r]) && num[at])
+        names_line[at] <- paste0("*", md_escape_text(fmt_col_block(runs$labels[r],
+                                                                    runs$groups[r])$label), "*")
+      at <- at + runs$spans[r]
     }
   }
+  has_names <- any(nzchar(names_line))
 
-  # Insert separator columns between col_var groups
-  header_line <- md_insert_col_sep(header_cells, sep_after, n_cols, has_sep)
-
-  # --- Step 10: Build alignment separator ---
-  sep_cells <- character(n_cols)
-  for (j in seq_len(n_cols)) {
-    dashes <- strrep("-", col_width[j] - 1L)
-    sep_cells[j] <- if (is_right[j]) {
-      paste0(dashes, ":")
-    } else {
-      paste0(":", dashes)
-    }
-  }
-  sep_line <- md_insert_col_sep(sep_cells, sep_after, n_cols, has_sep, fill = "-")
-
-  # --- Step 11: Build body rows ---
-  body_lines <- character(n_rows)
-  for (i in seq_len(n_rows)) {
-    is_bold <- i %in% bold_rows
-    row_cells <- character(n_cols)
-    for (j in seq_len(n_cols)) {
-      bold_j <- is_bold && !no_bold[j]     # see bold_rows_of() above
-      if (do_color && is_right[j]) {
-        row_cells[j] <- md_color_cell(mk_str[i, j], mk_pre[i, j], cell_widths[i, j],
-                                      num_width[j], col_width[j])
-      } else {
-        row_cells[j] <- pad_cell(cell_data[[j]][i], col_width[j],
-                                  is_right[j], bold_j, s_mat[i, j], b_mat[i, j])
-      }
-    }
-    body_lines[i] <- md_insert_col_sep(row_cells, sep_after, n_cols,
-                                        has_sep)
+  # --- assemble the logical rows ----------------------------------------------------------------
+  row_cells <- function(v, l = "") c(if (!is.null(lab)) l, v[grid_cols])
+  blank     <- row_cells(rep("", nc))
+  header    <- if (has_names) row_cells(names_line) else row_cells(modal)
+  body <- list()
+  if (has_names) body <- c(body, list(row_cells(modal)), list(blank))
+  tb_top <- rd$roles$totblock_top %||% integer(0)
+  if (is.logical(tb_top)) tb_top <- which(tb_top)
+  prev <- NA_integer_
+  for (i in which(keep)) {
+    rule <- !is.na(prev) && (grp[i] != grp[prev] || (is.null(lab) && i %in% tb_top))
+    if (rule) body <- c(body, list(blank))
+    body <- c(body, list(row_cells(cells[i, ], if (!is.null(lab)) lab[i] else "")))
+    prev <- i
   }
 
-  # --- Step 12: Insert sub-table separators ---
-  if (length(new_group) > 0) {
-    # on the STYLED path a sub-table boundary is a fully-blank row (all cells :empty) that tab_css()
-    # collapses to a 1px border-top, theme-aware, with no dash marker in the raw markdown. The PLAIN
-    # path keeps the dash row, so its GFM/text output stays byte-clean.
-    if (styled) {
-      sep_row <- md_blank_row(col_width, sep_after, n_cols, has_sep)
-    } else {
-      dash_cells <- character(n_cols)
-      for (j in seq_len(n_cols)) {
-        dash_cells[j] <- paste0(" ", strrep("-", col_width[j] - 2L), " ")
-      }
-      sep_row <- md_insert_col_sep(dash_cells, sep_after, n_cols, has_sep)
+  # --- widths, alignment, lines -----------------------------------------------------------------
+  align <- c(if (!is.null(lab)) "label", ifelse(num[grid_cols], "right", "left"))
+  spacer <- c(if (!is.null(lab)) FALSE, spacer_after)
+  all_rows <- c(list(header), body)
+  w <- vapply(seq_along(align), function(k)
+    max(1L, vapply(all_rows, function(r) nchar(r[k], type = "width"), integer(1))), integer(1))
+  line <- function(r) {
+    out <- character(0)
+    for (k in seq_along(r)) {
+      out <- c(out, paste0(" ", tx_pad(r[k], w[k], if (align[k] == "left") "right" else "left"), " "))
+      if (spacer[k]) out <- c(out, " ")
     }
-
-    # Insert separators after the appropriate rows
-    result_lines <- character(0)
-    prev <- 1
-    for (g in new_group) {
-      result_lines <- c(result_lines, body_lines[prev:g], sep_row)
-      prev <- g + 1
-    }
-    if (prev <= n_rows) {
-      result_lines <- c(result_lines, body_lines[prev:n_rows])
-    }
-    body_lines <- result_lines
+    paste0("|", paste(out, collapse = "|"), "|")
   }
-
-  # --- Step 13: Assemble and output ---
-  # on the styled path, follow the col_var-name row with a blank row -> tab_css() draws a 1px
-  # border-top under it, theme-aware, with no dash in the raw markdown. Only when the name row exists
-  # (var_names may have dropped it).
-  name_underline <- if (styled && (!is.null(col_var_header_line) || !is.null(unit_line))) {
-    md_blank_row(col_width, sep_after, n_cols, has_sep)
-  } else NULL
-  all_lines <- c(header_line, sep_line, col_var_header_line, unit_line, name_underline, body_lines)
+  delim <- character(0)
+  for (k in seq_along(align)) {
+    d <- strrep("-", w[k] + 2L)
+    if (align[k] != "left") d <- paste0(substr(d, 1L, w[k] + 1L), ":")
+    delim <- c(delim, d, if (spacer[k]) "-")
+  }
+  all_lines <- c(line(header), paste0("|", paste(delim, collapse = "|"), "|"),
+                 vapply(body, line, character(1)))
 
   # Optional caption -- a pandoc table caption line (numbered/cross-referenceable in Quarto).
-  if (!is.null(title)) {
-    all_lines <- c(all_lines, "", paste0(": ", title))
-  }
+  if (!is.null(title)) all_lines <- c(all_lines, "", paste0(": ", title))
 
-  if (length(subtext_text) > 0) {
-    # WARNING: pandoc joins consecutive lines into ONE paragraph, so without the `\` hard break the
-    # legend, "Champ : ..." and "Source : ..." render as a single run of text.
-    n_sub <- length(subtext_text)
-    if (n_sub > 1L) subtext_text[-n_sub] <- paste0(subtext_text[-n_sub], "\\")
-    all_lines <- c(all_lines, "", subtext_text)
+  foot <- if (isTRUE(subtext))
+    md_footer(rd, src, slides = slides, lang = lg, theme = theme, stars = stars,
+              reading = reading, dash_used = dash_used, is_reg = is_reg,
+              tot_word = tot_row_word) else character(0)
+  if (length(foot)) {
+    # WARNING: pandoc joins consecutive lines into ONE paragraph. A page keeps one line per note with
+    # a `\` hard break; a slide's lines stay glued on purpose -- mdbooks splits them at each label.
+    if (!slides && length(foot) > 1L) foot[-length(foot)] <- paste0(foot[-length(foot)], "\\")
+    all_lines <- c(all_lines, "", foot)
   }
-
-  md_text <- paste(all_lines, collapse = "\n")
-  md_text
+  paste(all_lines, collapse = "\n")
 }
 
 
-# === SECTION: padding and alignment helpers ========================================================
+# === SECTION: one cell =============================================================================
 
-# `fill` is what the thin spacer column between col_var groups contains. It MUST be "-" on the
-# delimiter row: a pandoc delimiter cell has to be dashes (optionally with `:`), and a blank one ("| |")
-# made pandoc reject the table outright. Every other row wants a blank spacer.
-md_insert_col_sep <- function(cells, new_col_var, n_cols, has_multi_col_vars, fill = " ") {
-  if (!has_multi_col_vars || length(new_col_var) == 0) {
-    return(paste0("|", paste(cells, collapse = "|"), "|"))
+# The cells of one fmt column, with their colour spans. `format()` records where the PRIMARY token
+# sits (`primary_from` / `primary_nchar`) and how long its stars or marks run (`suffix_nchar`): the
+# span wraps exactly that, the aside after it stays plain.
+md_fmt_cells <- function(col, a, stars, special_formatting, theme, fr) {
+  raw <- format(col, special_formatting = special_formatting, na = "", stars = stars,
+                theme = theme, bold_split = TRUE, pad = " ", .ref = ann_ref(a))
+  pn  <- attr(raw, "primary_nchar")
+  pf  <- attr(raw, "primary_from")
+  sfx <- attr(raw, "suffix_nchar") %||% 0L
+  txt <- as.character(raw); txt[is.na(txt)] <- ""
+  n   <- nchar(txt)
+  lead <- n - nchar(sub("^\\s+", "", txt))
+  if (is.null(pn)) {
+    s <- lead + 1L; e <- n
+  } else {
+    s <- pf; e <- pmin(n, pf + pn - 1L + sfx)
+    none <- is.na(pn) | pn == 0L
+    s[none] <- NA_integer_; e[none] <- NA_integer_
+    if (color_whole_cell_opt()) { s[!none] <- lead[!none] + 1L; e[!none] <- n[!none] }
   }
+  attr <- md_span_attrs(a, length(txt))
+  vapply(seq_along(txt), function(i) md_cell_text(txt[i], attr[i], s[i], e[i], fr), character(1))
+}
 
-  parts <- character(0)
-  for (j in seq_along(cells)) {
-    parts <- c(parts, cells[j])
-    if (j %in% new_col_var && j < n_cols) {
-      parts <- c(parts, fill)  # the thin separator column
-    }
+# a transposed grid's cells are already strings: the span, where there is one, wraps the whole value.
+md_char_cells <- function(col, a, fr) {
+  txt  <- as.character(col); txt[is.na(txt)] <- ""
+  attr <- md_span_attrs(a, length(txt))
+  vapply(seq_along(txt), function(i) md_cell_text(txt[i], attr[i], 1L, nchar(txt[i]), fr),
+         character(1))
+}
+
+# the "{.p3 .o2}" attribute of every cell of a column ("" = no span), from the prep's palette slots.
+md_span_attrs <- function(a, n) {
+  slot <- function(v) {
+    if (is.null(v)) return(integer(n))
+    stopifnot(length(v) == n)        # a wrong length would silently uncolour, so it is asserted
+    v
   }
-  paste0("|", paste(parts, collapse = "|"), "|")
+  ts <- slot(a$text_slot); bs <- slot(a$bg_slot)
+  vapply(seq_len(n), function(i) md_span_attr(ts[i], bs[i]), character(1))
 }
-
-
-# a fully-blank pipe row -- every cell is ASCII spaces, so pandoc renders each cell `<td></td>`
-# (`:empty`), which tab_css() selects and collapses to a 1px border-top: the sub-table / col_var-name
-# rule, theme-aware, marker-free in the raw markdown.
-# WARNING: ASCII spaces ONLY. A FIGURE space (U+2007) renders `<td> </td>`, not `:empty`, and the
-# collapse dies -- the figure-space swap elsewhere is confined to a value's INTERNAL padding for
-# exactly this reason; the cell-edge pad here must stay ASCII.
-md_blank_row <- function(col_width, new_col_var, n_cols, has_multi_col_vars) {
-  md_insert_col_sep(strrep(" ", col_width), new_col_var, n_cols, has_multi_col_vars)
-}
-
-# a width-padded blank cell that is NOT :empty (a leading non-breaking space) for STYLED
-# tables, so the CSS col_var-separator rule fires only on the true ASCII spacer columns -- used for the
-# nearly-blank col_var-name span row. Plain tables keep ASCII spaces (byte-clean GFM). Vectorised.
-md_pad_blank <- function(widths, styled) {
-  if (styled) tx_pad("\u00a0", widths, "right") else strrep(" ", widths)
-}
-
-
-
-
-
-# === SECTION: the colour spans (break-derived pandoc classes) ======================================
 
 # The pandoc bracketed-span attribute for ONE cell: "{.p3 .o2}" / "{.p3}" / "{.o2}" / "" (uncoloured).
 # The class names come from the shared slot vocabulary (tx_slot_class, R/tab-css.R), so a markdown
-# span and an html <td> name the same class and ONE stylesheet (tab_css()) styles both. An uncoloured
-# cell gets NO span at all -- md_color_cell() keeps it aligned instead.
+# span and an html <td> name the same class and ONE stylesheet (tab_css()) styles both.
 md_span_attr <- function(text_slot, bg_slot) {
   parts <- c(tx_slot_class("text", text_slot), tx_slot_class("bg", bg_slot))
   parts <- parts[nzchar(parts)]
@@ -720,87 +536,178 @@ md_span_attr <- function(text_slot, bg_slot) {
   paste0("{", paste0(".", parts, collapse = " "), "}")
 }
 
-# One fmt cell of a coloured column, padded to `total_width`. `str` and `pre` come from
-# md_cell_markup(); `n` is the cell's text width.
-# the alignment target is the LAST TEXT CHARACTER, not the markup: `[`/`**` are invisible once
-# rendered but occupy columns in the raw file, so each cell's markup PREFIX grows leftwards into its
-# own pad -- letting a bold cell `**54%**` and a coloured one `[42%]{.m2}` end on the same raw column.
-# DESIGN: an UNCOLOURED cell carries no span at all -- its pad absorbs the missing markup, so it
-# aligns without a do-nothing `.n` class.
-md_color_cell <- function(str, pre, n, num_width, total_width) {
-  if (!nzchar(str)) return(strrep(" ", total_width))
-  tx_pad(paste0(" ", strrep(" ", max(0L, num_width - n - pre)), str), total_width, "right")
+# ONE cell: `[core]{attr}` around characters s..e, the rest plain, every piece escaped and (French)
+# respelled, runs of spaces collapsed -- `format()`'s own column padding means nothing once the cell
+# is padded whole.
+md_cell_text <- function(txt, attr, s, e, fr) {
+  if (!nzchar(trimws(txt))) return("")
+  if (is.na(s) || !nzchar(attr)) {
+    out <- md_num_text(txt, fr)
+  } else {
+    core  <- substr(txt, s, e)
+    core0 <- trimws(core)
+    lead  <- regmatches(core, regexpr("^\\s*", core))
+    after <- paste0(substring(core, nchar(lead) + nchar(core0) + 1L), substring(txt, e + 1L))
+    out <- paste0(md_num_text(paste0(substr(txt, 1L, s - 1L), lead), fr), "[", md_num_text(core0, fr),
+                  "]", attr, md_num_text(after, fr))
+  }
+  # `format()` pads a count inside its brackets, "(  262)", for a column the cell no longer shapes.
+  out <- gsub("\\( +", "(", gsub(" {2,}", " ", trimws(out)))
+  gsub("([0-9])- +([0-9])", "\\1-\\2", out)                     # a padded count range "(2-  4)"
 }
 
-# === SECTION: one cell's markup, and the two numbers the layout reads =============================
-
-# THE CELL'S RENDERING STOPS AT ITS PRIMARY TOKEN, exactly as in html (R/tab-render-html.R): the
-# colour span wraps `s..e` -- the value plus the stars or marks it wears -- and the aside beside it
-# stays plain. The bold, which is a ROW property, stops earlier, at the value (`s..b`).
-# Returns the built string plus `pre` / `post`: how many raw columns of markup sit before and after
-# the cell's last text character. They are the ONE definition the width pass and the body loop share.
-# `**` goes INSIDE the span: the span must be the outer one, since it contains the suffix the bold
-# does not (`[**42%**\u207a]{.p1}`).
-md_cell_markup <- function(text, attr, is_bold, s, e, b, attr_width) {
-  if (!nzchar(text)) return(list(str = "", pre = 0L, post = 0L))
-  n <- nchar(text)
-  if (is.na(s)) return(list(str = text, pre = 0L, post = 0L))   # no primary: nothing to mark
-  before <- substr(text, 1L, s - 1L)
-  core   <- substr(text, s, e)
-  after  <- substr(text, e + 1L, n)
-  trail <- 0L                                        # markup after the last character of `core`
-  if (is_bold) {
-    bt <- md_bold(core, 1L, b - s + 1L)
-    # the closing `**` trails only where the bold reaches the core's end AND no alignment filler
-    # follows it (md_bold keeps the filler outside the markers).
-    if (!identical(bt, core) && b >= e && !grepl(paste0(MD_FILL, "$"), core)) trail <- 2L
-    core <- bt
+# a value's text as markdown: the stars escaped (pandoc would read emphasis), and in French the
+# decimal comma and a space before `%` ("40 %", "12,5").
+md_num_text <- function(x, fr) {
+  x <- gsub("([*$|])", "\\\\\\1", x)
+  if (isTRUE(fr)) {
+    x <- gsub("([0-9])\\.([0-9])", "\\1,\\2", x)
+    x <- gsub("([0-9\\]])%", "\\1 %", x, perl = TRUE)
   }
-  if (nzchar(attr)) {
-    a2 <- if (attr_width > nchar(attr))
-      sub("[}]$", paste0(strrep(" ", attr_width - nchar(attr)), "}"), attr) else attr
-    core  <- paste0("[", core, "]", a2)
-    trail <- trail + 1L + nchar(a2)
-  }
-  str  <- paste0(before, core, after)
-  post <- if (nzchar(after)) 0L else trail           # an aside after the span pushes it all before
-  list(str = str, pre = nchar(str) - n - post, post = post)
+  x
 }
 
-# the alignment fillers: ASCII space, no-break U+00A0, figure U+2007, narrow no-break U+202F.
-MD_FILL <- paste0("[", intToUtf8(c(32L, 160L, 8199L, 8239L)), "]")
-
-# Wraps a cell's PRIMARY token in **...**; asides beside it (on either side) stay plain, a plain cell
-# (no recorded range) is bolded whole -- exactly one ** pair either way, matching the +4 width budget
-# the column-width computation reserves for bold cells.
-# the alignment pad (leading/trailing spaces, incl. the figure-space fill) is kept OUTSIDE the **
-# markers: `**77%   **` is not valid markdown bold (pandoc will not open an emphasis span ending in
-# whitespace), `**77%**   ` is, and the outer pad still holds the raw-text column alignment.
-md_bold <- function(text, from = NA_integer_, to = NA_integer_) {
-  ws <- MD_FILL
-  bold_span <- function(s) {
-    if (!nzchar(s)) return(s)
-    lead  <- regmatches(s, regexpr(paste0("^", ws, "*"), s))
-    trail <- regmatches(s, regexpr(paste0(ws, "*$"), s))
-    core  <- substr(s, nchar(lead) + 1L, nchar(s) - nchar(trail))
-    if (!nzchar(core)) return(s)                    # all-whitespace: nothing to bold
-    paste0(lead, "**", core, "**", trail)
-  }
-  if (is.na(from) || is.na(to) || from < 1L || (from <= 1L && to >= nchar(text)))
-    return(bold_span(text))
-  paste0(substr(text, 1L, from - 1L),
-         bold_span(substr(text, from, to)),
-         substr(text, to + 1L, nchar(text)))
+# `cleannames` for a slide's labels, with one exception: a prefix whose dash is followed by a digit
+# is a RANGE ("18-44 ans"), not a code ("11-Etat"), and stays whole.
+md_cleannames <- function(x) {
+  range <- grepl("^[^-\\s\\[(]*[[:digit:]][^-\\s]*-[[:digit:]]", x, perl = TRUE)
+  x[!range] <- trimws(gsub(cleannames_condition(), "", x[!range], perl = TRUE))
+  x
 }
+
+# a label's text as markdown: what pandoc would read as a cell edge, emphasis or inline math.
+md_escape_text <- function(x) gsub("([*$|])", "\\\\\\1", x)
+
+# WARNING: the last line of defence of the ASCII-spaces rule (see the file header) -- a shared
+# builder (a legend's name list, a figure-space pad) may still hand over a no-break or figure space.
+md_ascii_spaces <- function(x) gsub("[\u00a0\u2007\u202f]", " ", x)
+
+# The reference label the dialect writes for the total row ("row") or column ("col"): the user's own
+# `tabxplor.total_names` where one is set, else "Ensemble" in French and the stored word otherwise.
+md_total_word <- function(lang, slot = c("row", "col")) {
+  slot <- match.arg(slot)
+  tn   <- tab_total_names()[[slot]]
+  if (!identical(tn, tx_option_default("total_names")[[slot]])) return(tn)
+  if (identical(lang, "fr")) "Ensemble" else tn
+}
+
+
+# === SECTION: the footer ===========================================================================
+
+# The lines under the table, in reading order: Lecture (slides, on request), the table's own notes
+# (Champ, Source, ...; on a slide a missing Champ / Source is a placeholder), Note (what the
+# percentages are, the weighting, the model, the tests, what a dash means), Couleurs (the short
+# legend). The template machinery of R/tab-footer.R builds every generated piece, so a table that
+# lost its metadata loses the matching piece and nothing else.
+md_footer <- function(rd, src, slides, lang, theme, stars, reading, dash_used, is_reg, tot_word) {
+  with_legend_lang(lang, function(lg) {
+    colon <- if (identical(lg, "fr")) " : " else ": "
+    label <- function(w) if (slides) paste0(w, colon) else paste0("**", w, "**", colon)
+    # the user's own labels are bold on a page, plain on a slide (mdbooks reads `^Label :`).
+    old <- options(tabxplor.subtext_bold_label = !slides); on.exit(options(old), add = TRUE)
+    streams <- suppressWarnings(tab_footer_streams(
+      src, style = "chips", lang = lg, subtext = rd$subtext,
+      legend = isTRUE(rd$want_legend), theme = tx_palette_theme(theme),
+      host = !isTRUE(rd$subordinate)))
+    md   <- function(s) render_streams(list(s$tokens), "md", theme, TRUE)
+    role <- vapply(streams, function(s) s$role, character(1))
+
+    user <- vapply(streams[role == "subtext"], md, character(1))
+    note <- if (is_reg) character(0) else md_pct_note(src)
+    for (s in streams[role %in% c("weight", "reg", if (stars) "stars")]) note <- c(note, md(s))
+    if (!is_reg) note <- c(note, md_test_note(src, lg))
+    if (dash_used) note <- c(note, gettextf("%s: no observation", "\u2014"))
+
+    # on a slide, a note with no label of its own joins the Note sentence.
+    plain  <- vapply(user, function(l) gsub("\\*\\*", "", l), character(1))
+    labs   <- vapply(plain, function(l) {
+      sp <- footer_label_split(l)
+      if (is.null(sp)) NA_character_ else tolower(trimws(sub("[ :]+$", "", sp[[1L]])))
+    }, character(1))
+    if (slides) { note <- c(user[is.na(labs)], note); user <- user[!is.na(labs)]; labs <- labs[!is.na(labs)] }
+
+    out <- character(0)
+    if (slides && isTRUE(reading)) out <- c(out, paste0(label(gettext("Reading")), "\u2026"))
+    out <- c(out, user)
+    if (slides) {
+      if (!any(labs %in% c("champ", "field", "scope")))
+        out <- c(out, paste0(label(gettext("Field")), "\u2026"))
+      if (!any(labs %in% c("source", "sources")))
+        out <- c(out, paste0(label(gettext("Source")), "\u2026"))
+    }
+    note <- sub("[.]\\s*$", "", trimws(note[nzchar(trimws(note))]))
+    if (length(note)) out <- c(out, paste0(label(gettext("Note")), paste(note, collapse = ". "), "."))
+    stored_tot <- tab_total_names()[["row"]]
+    for (s in streams[role == "legend"]) {
+      l <- md(s)
+      # the chips are the classes alone: the palette's bold is the stylesheet's to draw.
+      l <- gsub("\\*\\*(\\[[^]]*\\]\\{[^}]*\\})\\*\\*", "\\1", l)
+      l <- gsub("\\*(\\[[^]]*\\]\\{[^}]*\\})\\*", "\\1", l)
+      # the reference is named as the table names it ("la ligne Ensemble").
+      if (!identical(stored_tot, tot_word))
+        l <- gsub(paste0("\\b", stored_tot, "\\b"), tot_word, l, perl = TRUE)
+      out <- c(out, paste0(label(gettext("Colours")), sub("[.]?$", ".", l)))
+    }
+    out
+  })
+}
+
+# "row percentages" -- what the unit row used to say, now one Note sentence. Only where every
+# percentage column agrees.
+md_pct_note <- function(x) {
+  pt <- unique(unlist(lapply(Filter(is_fmt, as.list(x)), function(col)
+    tryCatch(get_pct_type(col), error = function(e) NA_character_))))
+  pt <- pt[!is.na(pt) & pt != "none"]
+  if (length(pt) != 1L) return(character(0))
+  switch(pt,
+         row      = gettext("row percentages"),
+         col      = gettext("column percentages"),
+         all      = ,
+         all_tabs = gettext("percentages of the whole table"),
+         character(0))
+}
+
+# The chi2 / ANOVA rows, as one sentence each: "Chi2: p < 0.001, Cramer's V = 0.18" -- with the
+# column variable and the sub-population in brackets where there are several.
+md_test_note <- function(x, lang) {
+  tt <- tryCatch(get_test(x), error = function(e) NULL)
+  if (is.null(tt) || !nrow(tt)) return(character(0))
+  disp <- test_display_rows(tt, tab_anova(x))
+  disp <- disp[!is.na(disp$pvalue), , drop = FALSE]
+  if (!nrow(disp)) return(character(0))
+  colon <- if (identical(lang, "fr")) " : " else ": "
+  num   <- function(v, d) { s <- formatC(v, format = "f", digits = d)
+                            if (identical(lang, "fr")) gsub(".", ",", s, fixed = TRUE) else s }
+  gcols <- test_group_cols(disp)
+  multi_var <- "var" %in% names(disp) && length(unique(stats::na.omit(disp$var))) > 1L
+  multi_col <- length(unique(disp$col)) > 1L
+  vapply(seq_len(nrow(disp)), function(i) {
+    r     <- disp[i, , drop = FALSE]
+    exact <- !is.null(r[["pvalue_exact"]]) && !is.na(r$pvalue_exact)
+    word  <- if (exact) gettext("Fisher")
+             else test_cell_label_weak(r$test, if (is.null(r[["min_e"]])) NA_real_ else r$min_e)
+    scope <- c(if (multi_var) as.character(r$var), if (multi_col) as.character(r$col),
+               vapply(gcols, function(g) as.character(r[[g]]), character(1)))
+    scope <- scope[!is.na(scope) & nzchar(scope)]
+    p     <- if (exact) r$pvalue_exact else r$pvalue
+    ptxt  <- if (p < 0.001) paste0("p < ", num(0.001, 3)) else paste0("p = ", num(p, 3))
+    es    <- if (!is.null(r[["effect_size"]]) && !is.na(r$effect_size))
+      paste0(", ", test_es_measure(r$es_type), " = ", num(r$effect_size, 2)) else ""
+    paste0(word %|NA|% "", if (length(scope)) paste0(" (", paste(scope, collapse = ", "), ")"),
+           colon, ptxt, es)
+  }, character(1))
+}
+
+`%|NA|%` <- function(a, b) if (is.null(a) || is.na(a)) b else a
 
 
 #' Render a table as a plain pipe table
 #'
 #' @description
-#' The markdown grid without the markup: one GFM pipe table, its unit line kept (\verb{<col%>},
-#' \verb{<var>}), no colour spans, no footer and no stylesheet. It is what the console prints under a
-#' table for each of its subordinate tables (\code{\link{set_footer_tabs}}), the same shape a regression's
-#' \emph{shape table} takes there --- a grid one can read as text and paste anywhere.
+#' The markdown grid without the markup: one GFM pipe table, no colour spans, no footer and no
+#' stylesheet. It is what the console prints under a table for each of its subordinate tables
+#' (\code{\link{set_footer_tabs}}), the same shape a regression's \emph{shape table} takes there ---
+#' a grid one can read as text and paste anywhere.
 #'
 #' It is \code{\link{tab_md}} with three arguments fixed, not a second renderer: a pipe table that
 #' drifted from the markdown export would be a second answer to one question.
@@ -816,7 +723,9 @@ md_bold <- function(text, from = NA_integer_, to = NA_integer_) {
 tab_pipe <- function(tabs, ...) {
   # `...` OVERRIDES the three defaults rather than colliding with them: they are a starting point,
   # not a contract, and `tab_pipe(t, color = TRUE)` must reach tab_md() once.
-  args <- utils::modifyList(list(css = FALSE, color = FALSE, subtext = FALSE), rlang::list2(...))
+  args <- utils::modifyList(list(css = FALSE, color = FALSE, subtext = FALSE, target = "page",
+                                 clipboard = FALSE),
+                            rlang::list2(...))
   txt  <- do.call(tab_md, c(list(tabs), args, list(print = FALSE)))
   strsplit(txt, "\n", fixed = TRUE)[[1L]]
 }

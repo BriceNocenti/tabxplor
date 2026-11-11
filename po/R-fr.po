@@ -1682,6 +1682,43 @@ msgid ""
 msgstr "%s : découpée en quatre bandes, à sa moyenne et à un écart-type de part et d'autre."
 
 #, c-format
+#: tab_md.R
+msgid "Reading"
+msgstr "Lecture"
+
+#: tab_md.R
+msgid "Field"
+msgstr "Champ"
+
+#: tab_md.R
+msgid "Source"
+msgstr "Source"
+
+#: tab_md.R
+msgid "Note"
+msgstr "Note"
+
+#: tab_md.R
+msgid "Colours"
+msgstr "Couleurs"
+
+#: tab_md.R
+msgid "row percentages"
+msgstr "pourcentages en ligne"
+
+#: tab_md.R
+msgid "column percentages"
+msgstr "pourcentages en colonne"
+
+#: tab_md.R
+msgid "percentages of the whole table"
+msgstr "pourcentages sur l'ensemble du tableau"
+
+#: tab_md.R
+#, c-format
+msgid "%s: no observation"
+msgstr "%s : aucune observation"
+
 #~ msgid "… +%d vars"
 #~ msgstr "… +%d var."
 

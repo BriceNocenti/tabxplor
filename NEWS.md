@@ -1,3 +1,24 @@
+# tabxplor (development version)
+
+* `tab_md()` writes a new Markdown table: the column variables' names in italics on the header line,
+  several row variables in a right-aligned label column, the reference row and column labelled in
+  bold (`Ensemble` in French), empty rows and thin empty columns where rules fall, ASCII spaces only,
+  French numbers (`40 %`), and a footer of `Note:` / `Colours:` lines (the chi2 rows move there).
+  New `target = "slides"` (option `tabxplor.md_target`) writes the bare table and `Champ :` /
+  `Source :` / `Note :` / `Couleurs :` lines for a presentation; new `stars` and `reading` arguments.
+
+* `tab_css(format = "cells")`: the cell colour classes alone, with no `.tabxplor-tab` selector.
+
+* A multi-line `subtext` (`"Champ : ...\nSource : ..."`, as a text box sends it) keeps every line.
+
+* `cleannames = TRUE` strips a code prefix only (`"1-"`, `"1a-"`, `"A-"`), never the first word of a
+  compound name: `"Gevrey-Chambertin"`, `"Saint-Julien"` or `"Sud-Est"` stay whole, and a negative
+  interval bound (`"[-0.33,8.5)"`) is no longer eaten.
+
+* `tab_html(get_data = TRUE)` returns a `row_kind` attribute, one kind per row (`"data"`, `"total"`,
+  `"n"`, `"pct"`, `"pvalue"`, `"gof"`, `"blank"`): the rows the render appends after each block of a
+  multi-`row_vars` table can be told from the table's own.
+
 # tabxplor 2.0.1
 
 ## New features

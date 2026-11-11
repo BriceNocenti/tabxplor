@@ -141,21 +141,21 @@ or profile-likelihood intervals (unweighted binomial / poisson only; needs
 MASS). A profile interval is an output of the likelihood at one confidence
 level, so it cannot be cached: every change refits the models.}
 
-\item{stars}{Show per-cell significance stars (the colours read the
+\item{stars}{Show per-cell significance stars (the colors read the
 confidence interval either way).}
 
-\item{color}{WHAT the effect cells are coloured by. The colour LADDER
-always comes from what the  column estimates (an odds ratio is read on the
+\item{color}{WHAT the effect cells are colored by. The color LADDER always
+comes from what the  column estimates (an odds ratio is read on the
 odds-ratio scale, a beta on the  standardized-difference one), so what is
 left to choose is what the estimate is compared  TO.  \itemize{   \item
 \code{"measure"}: the effect's own size (compared to no effect).   \item
-\code{"no"}: no colours.   \item \code{"adjustment"}: how far the ADJUSTED
+\code{"no"}: no colors.   \item \code{"adjustment"}: how far the ADJUSTED
 effect moved from the crude one --   needs \code{empirical}.   \item
 \code{"between_groups"}: how far each group's effect is from the first
 group's   -- needs \code{tab_vars}.  }}
 
-\item{color_signif}{How significance interacts with the colours: observed
-size + grey out non-significant cells, colour only the guaranteed
+\item{color_signif}{How significance interacts with the colors: observed
+size + grey out non-significant cells, color only the guaranteed
 (error-adjusted) effect, ignore significance.}
 
 \item{display}{The estimate-cell LAYOUT (never the estimand: a display may
@@ -180,9 +180,9 @@ also names one display field at a time,  \code{digits = c(ratio = 3)}.}
 \item{subtext}{A free note printed below the table.}
 
 \item{tab_theme}{How the table is painted, in the results panel and in
-every export.  \code{"light"} is the colour palette; \code{"print_ready"}
+every export.  \code{"light"} is the color palette; \code{"print_ready"}
 says the same thing  typographically --- bold, italics, underlines and
-marks instead of blue and red ---  for a page that has no colour. See
+marks instead of blue and red ---  for a page that has no color. See
 \code{\link{tab_css}}.}
 
 \item{wrap_rows}{.}

@@ -743,8 +743,11 @@ reg_ref_fallback_kind <- function(v) {
   NA_character_
 }
 
-# A factor's reference: a LEVEL NAME first, the keyword only when no level matches -- so a variable
-# owning a level called "last" keeps its own reading.
+# A factor's reference: a LEVEL NAME first, then a keyword or a RANK -- so a variable owning a level
+# called "last" or "2" keeps its own reading.
+# DESIGN: a rank (`ref = c(GS = 3)`) is accepted, but the documented form is the level NAME copied
+# from `levels()`: the reference is moved to the top of its block, so a rank taken mid-scale breaks an
+# ordinal factor's order -- an ordinal keeps its first level, or is flipped upstream (`fct_rev()`).
 #' @keywords internal
 reg_ref_level <- function(value, x, var) {
   # ⚠ EMPTY levels dropped first: reg_fit() drops them, so "last" must name the last level the model
@@ -753,13 +756,19 @@ reg_ref_level <- function(value, x, var) {
   s  <- as.character(value)[[1]]
   if (s %in% lv) return(s)                # a NAMED level wins, the missing-value one included
   k <- trimws(tolower(s))
-  # ⚠ A POSITIONAL keyword names a substantive GROUP, so it skips the level `na =
+  # ⚠ A POSITIONAL keyword or rank names a substantive GROUP, so it skips the level `na =
   # "keep_for_predictors"` gave the missing values -- which sorts LAST, and so was what "last"
   # selected. tab()'s two axes read the same rule (diff_index() / calculate_refrows()).
   grp <- setdiff(lv, TAB_NA_LEVEL)
   if (!length(grp)) grp <- lv             # a predictor that is nothing but missing
   if (identical(k, "first")) return(grp[[1L]])
   if (identical(k, "last"))  return(grp[[length(grp)]])
+  i <- suppressWarnings(as.numeric(k))
+  if (!is.na(i) && i == round(i)) {
+    if (i >= 1 && i <= length(grp)) return(grp[[i]])
+    cli::cli_abort(c("{.arg ref} rank {.val {i}} is outside {.val {var}}, which has {length(grp)} level{?s}.",
+                     "i" = "Levels: {.val {grp}}."), call = NULL)
+  }
   cli::cli_abort(c("{.arg ref} level {.val {s}} not found in {.val {var}}.",
                    "i" = "Levels: {.val {lv}}."), call = NULL)
 }
@@ -4343,9 +4352,11 @@ reg_stage_finalize <- function(ctx) {
 #'   records the level it was built at.
 #' @param ref The reference every effect is measured **from** --- one argument, one meaning per kind
 #'   of predictor.
-#'   For a **factor** it is the level the others are compared against (a level name, or `"first"`
-#'   (default) / `"last"`); for a **continuous** predictor the value it is **anchored** at (a number,
-#'   or `"mean"` (default), `"median"`, `"min"`, `"max"`).
+#'   For a **factor** it is the level the others are compared against (a level name, its rank ---
+#'   `ref = c(race = 2)` is the second level, in `levels()` order --- or `"first"` (default) /
+#'   `"last"`; a level literally named `"2"` wins over the rank); for a **continuous** predictor the
+#'   value it is **anchored** at (a number, or `"mean"` (default), `"median"`, `"min"`, `"max"`).
+#'   A bare, unnamed number is always an anchor: a rank is given per factor, by name.
 #'
 #'   Anchoring a continuous predictor **does not change its own effect** --- a slope is the same
 #'   wherever you start reading it from --- but it does move the **Constant** row; its own row says

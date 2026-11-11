@@ -306,6 +306,11 @@ render_html_engine <- function(rd, meta, subtext, caption, tooltips, popover, ge
   if (isTRUE(get_data)) {
     df <- as.data.frame(cells, stringsAsFactors = FALSE, optional = TRUE)
     names(df) <- nm
+    # DESIGN: the strings alone cannot say which rows the RENDER appended -- a p-value row, a base
+    #   count under `pct = "col"` -- and with several row_vars those sit between the blocks, not at
+    #   the end. The kind is known here, so it travels with the frame instead of being re-guessed
+    #   from translated labels downstream.
+    if (!isTRUE(rd$transposed)) attr(df, "row_kind") <- tab_row_roles(tab)
     return(df)
   }
 

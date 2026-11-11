@@ -468,3 +468,25 @@ testthat::test_that("cells = refuses a frame that is not the table's", {
   expect_error(tab_html(t, cells = gd, get_data = TRUE),       "two directions")
   expect_error(tab_html(list(t, t), cells = gd),               "one data.frame per rendered table")
 })
+
+testthat::test_that("get_data says which rows the render appended, between the blocks too", {
+  # With several row_vars the footer rows sit AFTER EACH BLOCK: a consumer matching rendered rows
+  # to the object's by position lands on a p-value row. The kind is what tells them apart.
+  t  <- tab(gss, c(race, marital), relig, pct = "row", test = TRUE)
+  gd <- tab_html(t, get_data = TRUE)
+  k  <- attr(gd, "row_kind")
+  expect_length(k, nrow(gd))
+  body <- k %in% c("data", "total")
+  expect_equal(sum(body), nrow(t))
+  sp <- function(x) gsub("[\u00a0\u202f]", " ", as.character(x))   # the render's no-break spaces
+  expect_identical(sp(gd$levels[body]), sp(t$levels))
+  expect_true("pvalue" %in% k[seq_len(max(which(t$row_var == "race")) + 2L)])   # after block 1
+
+  # `pct = "col"` appends a base-count row per block, with no test at all
+  kc <- attr(tab_html(tab(gss, c(race, marital), relig, pct = "col"), get_data = TRUE), "row_kind")
+  expect_equal(sum(kc == "n"), 2L)
+
+  # the attribute does not disturb the write side
+  expect_identical(as.character(tab_html(t, css = FALSE, cells = gd)),
+                   as.character(tab_html(t, css = FALSE)))
+})

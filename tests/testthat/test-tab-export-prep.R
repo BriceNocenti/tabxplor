@@ -458,3 +458,17 @@ testthat::test_that("a Total row stays GRADED: under ref = \"first\" it greys ou
   testthat::expect_false(any(unlist(lapply(p$rd$ann[graded_cols], function(a) a$anchor[tot]))))
   testthat::expect_length(intersect(p$rd$bold_rows, tot), 0L)
 })
+
+testthat::test_that("a blank row does not un-bold the Total under it", {
+  # a mean column has no total reference, so it only discriminates once an ungraded row -- an anchor
+  # everywhere -- is counted; bold rows are therefore decided over graded rows alone.
+  kind <- c("data", "data", "blank", "total")
+  t <- tibble::tibble(
+    axis = factor(c("1", "2", "...", "Total")),
+    m = fmt(n = rep(10L, 4), scale = "level_mean", mean = c(3, 2, NA, 5), row_kind = kind),
+    p = fmt(n = rep(10L, 4), scale = "level_pct", pct_type = "col", pct = c(.6, .4, NA, 1),
+            row_kind = kind)
+  ) |> new_tab()
+  rd <- tabxplor:::tab_export_prep(t, backend = "kable")$tables[[1]]
+  testthat::expect_identical(rd$bold_rows, 4L)
+})

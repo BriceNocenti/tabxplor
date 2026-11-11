@@ -11,6 +11,8 @@
 #     (`print_ready` picks one per table), so every sheet also carries each publication palette,
 #     scoped to the `tx-<palette>` class its tables wear (tx_print_scope_sel()): one page can hold a
 #     colour table and a black-and-white one.
+#   - format = "cells" is the cell classes ALONE, unscoped (no `.tabxplor-tab` anywhere): what a host
+#     that styles its own tables copies (txtheme's slides vendor it). Same layers, no print block.
 #   - "auto" is a RENDER intent, never a palette. Every palette lookup funnels through
 #     tx_palette_theme(), or a key like "text_auto" gets built and errors on a length-0 vector.
 #   - WARNING: NO BORDER SHORTHAND, anywhere. A shorthand resets border-*-color to `currentColor` --
@@ -198,7 +200,9 @@ tx_table_bg <- function(background = NULL) {
 # theme. `chrome = FALSE` gives colour rules only (the tab_md contract: bare classes a user maps in
 # their own editor CSS). `print_theme` names WHICH black-and-white palette fills the "print" column --
 # the layer's name, not the palette's, since it may be the page's own theme or a fallback.
-tx_css_rules <- function(chrome = TRUE, print_theme = "print_minimalistic") {
+# `cells_only` is format = "cells": the cell classes alone, BARE (no `.tabxplor-tab` twin), plus the
+# two greys and the on-fill ink a cell carries -- what a host that never wraps a table can use.
+tx_css_rules <- function(chrome = TRUE, print_theme = "print_minimalistic", cells_only = FALSE) {
   sel <- character(0); prop <- character(0); lt <- character(0); dk <- character(0)
   pr  <- character(0)
   # `pr` (print) defaults to "" = "this rule has no print value", which tx_css_layer() drops.
@@ -337,6 +341,17 @@ tx_css_rules <- function(chrome = TRUE, print_theme = "print_minimalistic") {
                     "display" = "inline-block")[[k]])
   }
 
+  if (isTRUE(cells_only)) {
+    cl <- tx_chrome_hex("light"); cd <- tx_chrome_hex("dark"); cp <- tx_chrome_hex(print_theme)
+    add(".g1", "color", cl$grey,  cd$grey,  cp$grey)
+    add(".g2", "color", cl$grey2, cd$grey2, cp$grey2)
+    # the on-fill ink of a filled cell with no text class (the chrome block's md arm, unscoped).
+    notxt <- paste0(":not(", paste0(".", c(paste0("p", 1:4), paste0("m", 1:4)), collapse = ","), ")")
+    anybg <- paste0(":is(", paste0(".", c(paste0("o", 1:4), paste0("u", 1:4)), collapse = ","), ")")
+    add(paste0(anybg, notxt), "color", tx_na_blank(cl$on_fill), tx_na_blank(cd$on_fill),
+        tx_na_blank(cp$on_fill))
+  }
+  cell_sel <- if (isTRUE(cells_only)) function(cls) paste0(".", cls) else tx_cell_sel
   for (ch in c("text", "bg")) {
     pl   <- get_color_style("color_code", type = ch, theme = "light")
     pd   <- get_color_style("color_code", type = ch, theme = "dark")
@@ -345,7 +360,7 @@ tx_css_rules <- function(chrome = TRUE, print_theme = "print_minimalistic") {
     fp   <- get_color_style("face", type = ch, theme = print_theme)
     prp  <- if (ch == "text") "color" else "background-color"
     for (s in 1:8) {
-      csel <- tx_cell_sel(tx_slot_class(ch, s))
+      csel <- cell_sel(tx_slot_class(ch, s))
       add(csel, prp, toupper(unname(pl[s])), toupper(unname(pd[s])), toupper(unname(pp[s])))
       # the bg channel emits nothing here (its print face equals its light face) -- no special case.
       fd <- tx_face_decls(fp, fb, s)
@@ -444,7 +459,8 @@ tx_css_layer <- function(rules, which = c("light", "dark", "print"), hooks = NUL
 #   4 explicit page toggle -> dark    (0,2,x)  -- last, so a pathological tie resolves dark
 # WARNING: do not reorder -- layer 3 before 4 and both after 2 is what makes an explicit host toggle
 # override the reader's OS preference in BOTH directions.
-tx_css_render <- function(rules, theme = "light", chrome = TRUE, print_rules = TRUE) {
+tx_css_render <- function(rules, theme = "light", chrome = TRUE, print_rules = TRUE,
+                          scoped = TRUE) {
   theme  <- tx_resolve_theme(theme)
   # theme-INDEPENDENT: a text-coloured cell is bold in every other medium, so the stylesheet must carry
   # it for tab_md(), whose cells are bare `[42%]{.p2}` spans (harmlessly redundant on the html engine).
@@ -529,11 +545,15 @@ tx_css_render <- function(rules, theme = "light", chrome = TRUE, print_rules = T
     paste0(".tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{",
            "border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}"),
     ".tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}",
+    # a md cell holds ASCII spaces only ("40 %", "Never married"), so the no-wrap a no-break space
+    # used to give is said here, md-only by selector.
+    ".tabxplor-tab table td{white-space:nowrap;}",
     # approximates `.tx-br` (the col_var vertical rule) in md: the separator column IS the only
     # `:empty` cells inside a content row, so a left border on them draws the line. Best-effort: relies
-    # on data cells never being truly empty.
-    paste0(".tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,",
-           ".tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{",
+    # on data cells never being truly empty (tab_md() writes a missing value as a dash).
+    # ⚠ BODY rows only: tab_md()'s header line holds each column variable's name in the first cell of
+    # its block and leaves the others empty, so an empty `th` there is not a spacer.
+    paste0(".tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{",
            "border-left-style:solid;border-left-width:1px;}"),
     # the whole-table TOP/BOTTOM edges, md-only by selector (the html engine's edges come from
     # `> thead`/`tr.tx-bb` instead). Longhands only.
@@ -657,7 +677,9 @@ tx_css_render <- function(rules, theme = "light", chrome = TRUE, print_rules = T
     tx_css_layer(rules, if (tx_is_print(theme)) "print" else theme)
   }
 
-  paste0(c(static, body, tx_print_scoped_layers(chrome),
+  # `scoped = FALSE` (format = "cells"): the publication palettes are scoped to a `.tabxplor-tab`
+  # table, which a cells-only host never has, so they are dead weight there.
+  paste0(c(static, body, if (isTRUE(scoped)) tx_print_scoped_layers(chrome),
            tx_print_block(rules, theme, chrome, print_rules)), collapse = "\n")
 }
 
@@ -795,7 +817,11 @@ tx_print_block <- function(rules, theme, chrome = TRUE, print_rules = TRUE) {
 #'   `"html"` (the default) is the full stylesheet [tab_html()] needs: the colour classes **and**
 #'   the table's own look (font, background, border colours, the greys). `"md"` emits the colour
 #'   classes only, which is what [tab_md()] wants --- bare selectors you can map in your own editor's
-#'   or publisher's CSS.
+#'   or publisher's CSS. `"cells"` is the cell classes alone (`.p1`--`.p4`, `.m1`--`.m4`, `.o1`--`.o4`,
+#'   `.u1`--`.u4`, `.g1`, `.g2`), with no `.tabxplor-tab` selector at all: for a host that styles
+#'   its tables itself, such as a slide format reading `tab_md(target = "slides")`. It prints no
+#'   `@media print` block unless `print_rules` asks for one, so a PDF printed from the slides keeps
+#'   its colours.
 #' @param style_tag Wrap the CSS in a `<style>` tag (default `TRUE`).
 #' @param file Optional path to write to instead of returning.
 #'
@@ -807,7 +833,8 @@ tx_print_block <- function(rules, theme, chrome = TRUE, print_rules = TRUE) {
 #' @examples
 #' cat(tab_css(theme = "auto"))
 #' cat(tab_css(format = "md", style_tag = FALSE))  # the markdown flavour
-tab_css <- function(theme = NULL, format = c("html", "md"),
+#' cat(tab_css(theme = "auto", format = "cells", style_tag = FALSE))  # cell classes only
+tab_css <- function(theme = NULL, format = c("html", "md", "cells"),
                     style_tag = TRUE, file = NULL, print_rules = NULL, ...) {
   # `chrome` is caught by NAME here rather than left to tx_deprecate_inert() (which would accept and
   # ignore it): a swallowed `chrome = FALSE` would silently emit the wrong stylesheet.
@@ -819,16 +846,18 @@ tab_css <- function(theme = NULL, format = c("html", "md"),
   tx_export_dots(dots[setdiff(names(dots), "chrome")], "tab_css", rlang::caller_env())
   format <- rlang::arg_match(format)
   chrome <- identical(format, "html")
+  cells  <- identical(format, "cells")
   o   <- resolve_export_opts(theme = theme, allow_auto = TRUE)
   # NULL -> option is why tab_html()/tab_md() need no argument of their own: a user with a colour
   # printer sets options(tabxplor.print_rules = FALSE) once for a whole document.
-  if (is.null(print_rules)) print_rules <- tx_option("print_rules")
+  # DESIGN: "cells" defaults to no print block -- its host prints slides to PDF, in colour.
+  if (is.null(print_rules)) print_rules <- if (cells) FALSE else tx_option("print_rules")
   fallback <- tx_print_rules_palette(print_rules)
   # the stylesheet carries exactly ONE publication palette: the page's own if it is one, otherwise the
   # one a coloured page falls back to on paper.
   prt <- if (tx_is_print(o$theme)) o$theme else fallback %||% "print_minimalistic"
-  css <- tx_css_render(tx_css_rules(chrome = chrome, print_theme = prt), o$theme, chrome = chrome,
-                       print_rules = !is.null(fallback))
+  css <- tx_css_render(tx_css_rules(chrome = chrome, print_theme = prt, cells_only = cells),
+                       o$theme, chrome = chrome, print_rules = !is.null(fallback), scoped = !cells)
   if (isTRUE(style_tag)) css <- paste0("<style>\n", css, "\n</style>")
   if (!is.null(file)) {
     writeLines(css, file)

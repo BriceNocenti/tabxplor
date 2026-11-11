@@ -86,7 +86,7 @@ For factors this is a percentage-point difference; for numeric columns
 the standardized (SD-scaled) mean difference.    \item \code{"ratio"}:
 color the relative risk (factors) or mean ratio (numeric).    \item
 \code{"odds_ratio"}: for \code{pct == "col"} or \code{pct == "row"}, color
-based on odds    ratios. To PRINT them, set \code{display} (the colour and
+based on odds    ratios. To PRINT them, set \code{display} (the color and
 the printed quantity are two    questions).    \item \code{"contrib"}:
 color cells based on their contribution to variance    (factor columns
 only).  } How significance gates these colors is set separately by
@@ -103,7 +103,7 @@ threshold show, with dimmer colors.  }}
 
 \item{test}{Set to \code{TRUE} to add a test p-value row: a Chi-square test
 for categorical column variables and an ANOVA F-test for numeric ones
-(chosen automatically per column type). Also enables colouring cells by
+(chosen automatically per column type). Also enables coloring cells by
 their contribution to variance.}
 
 \item{anova}{Which F statistic to display for numeric column variables when
@@ -184,7 +184,7 @@ Read from the same confidence interval that is displayed, so stars and
 bracket always agree.}
 
 \item{design_effect}{For a WEIGHTED table, make the confidence intervals,
-the significance stars, the colour thresholds AND the p-values account for
+the significance stars, the color thresholds AND the p-values account for
 the unequal weighting (the exact flat survey-design variance) instead of
 using the raw number of respondents. Sets options(tabxplor.design_effect).
 Off by default; it moves every interval in the table, not only the p-value.}
@@ -207,9 +207,9 @@ of the variable, i.e. the interval a linear model gives that coefficient).}
 numeric means (means with \code{ci = "ratio"}).}
 
 \item{tab_theme}{How the table is painted, in the results panel and in
-every export.  \code{"light"} is the colour palette; \code{"print_ready"}
+every export.  \code{"light"} is the color palette; \code{"print_ready"}
 says the same thing  typographically --- bold, italics, underlines and
-marks instead of blue and red ---  for a page that has no colour. See
+marks instead of blue and red ---  for a page that has no color. See
 \code{\link{tab_css}}.}
 
 \item{totaltab}{The total table, if there are subtables/groups   (i.e. when

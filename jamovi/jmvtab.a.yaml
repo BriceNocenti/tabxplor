@@ -29,8 +29,8 @@ options:
       description:
           R: >
             The row variable, which will be printed with one level per line.
-            If numeric, it will be converted to factor. If several row variables
-            are provided, it's not possible to add any tab_vars.
+            If numeric, it will be converted to factor. Several row variables are
+            stacked, each with its own block of lines, and can be combined with tab_vars.
 
     - name: col_vars
       title: "<b>col_vars = <i>(column variables)</i></b>"
@@ -58,7 +58,7 @@ options:
           R: >
            One subtable is made for each combination of levels of the tab variables.
            All tab variables are converted to factor. Leave empty to make a simple table.
-           Not used when there are several row_vars.
+           Works with one or several row_vars.
 
     - name: wt
       title: "<b>wt = <i>(weights)</i></b>"

@@ -92,6 +92,16 @@ testthat::test_that("score_from_lv1() output feeds tab() cleanly", {
 })
 
 
+# === SECTION: cleannames =========================================================================
+
+testthat::test_that("cleannames strips a code prefix, never the first word of a compound name", {
+  d <- data.frame(x = factor(c("1-Homme", "10-Autres (dont refus)", "A-Agriculture",
+                               "Gevrey-Chambertin", "Saint-Julien", "Sud-Est", "[-0.33,8.5)")))
+  testthat::expect_setequal(
+    setdiff(levels(tab(d, x, cleannames = TRUE)$x), "Total"),
+    c("Homme", "Autres", "Agriculture", "Gevrey-Chambertin", "Saint-Julien", "Sud-Est", "[-0.33,8.5)"))
+})
+
 # === SECTION: tx_deprecate_inert() ================================================================
 # The filter every exporter runs before tab_check_dots(): a retired name warns ONCE and is removed,
 # everything else is handed on untouched.

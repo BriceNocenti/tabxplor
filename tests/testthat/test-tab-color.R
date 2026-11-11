@@ -326,7 +326,8 @@ test_that("a legend's column names are bold; its break-words keep the palette's 
   # a crude/model pair: two column blocks, so the legend names the columns it describes
   t  <- suppressMessages(tab_reg(d, "married", c("race", "relig"), family = "binomial",
                                  measure = "difference"))
-  md <- paste(tab_md(t, print = FALSE), collapse = "\n")
+  # the PROSE legend (tab_md() writes the short `Colours:` line instead, names unbolded for a slide)
+  md <- paste(tab_footer_text(t, medium = "md"), collapse = "\n")
   ln <- grep("\u2014 RD \u2265", strsplit(md, "\n")[[1]], value = TRUE)[[1]]
   testthat::expect_match(ln, "^\\*\\*Obs_RD, Model_mRD\\*\\* \u2014 ")   # the names, in bold...
   testthat::expect_match(ln, "[+5]{.p1}", fixed = TRUE)        # ...and the break-words keep theirs

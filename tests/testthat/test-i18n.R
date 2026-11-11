@@ -118,7 +118,7 @@ test_that("20h: tab_md(lang =) reaches the colour legend (English, runs everywhe
   t <- tab(d, race, party3, pct = "row", ci = "ref", color = "difference")
   en <- tab_md(t, lang = "en")
   # the legend is rendered, in English, whatever the ambient locale
-  expect_match(en, "Percentage points (risk) difference", fixed = TRUE, all = FALSE)
+  expect_match(en, "percentage points (risk) difference from the Total row", fixed = TRUE, all = FALSE)
 })
 
 
@@ -128,7 +128,7 @@ test_that("20h: tab_md(lang = 'fr') renders the French legend", {
   d <- fx_gss_fmt()
   t <- tab(d, race, party3, pct = "row", ci = "ref", color = "difference")
   fr <- tab_md(t, lang = "fr")
-  expect_match(fr, "Diff\u00e9rence de points de pourcentage", all = FALSE)
+  expect_match(fr, "diff\u00e9rence de points de pourcentage par rapport", all = FALSE)
   # ...and it is genuinely the argument, not the ambient locale
   expect_false(identical(fr, tab_md(t, lang = "en")))
 })

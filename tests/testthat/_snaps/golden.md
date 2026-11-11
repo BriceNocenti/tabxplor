@@ -16,7 +16,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -228,18 +229,20 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | marital       | |   Other  |Black  |White  | |          Total  |
-      |:--------------|-|---------:|------:|------:|-|----------------:|
-      |               | | *race*   |       |       | |                 |
-      |               | |*<row%>*  |       |       | |   *<row% (n)>*  |
-      |               | |          |       |       | |                 |
-      | No answer     | |     12%  |  12%  |  76%  | |  100% (    17)  |
-      | Never married | |     12%  |  24%  |  64%  | |  100% ( 5 416)  |
-      | Separated     | |     15%  |  26%  |  59%  | |  100% (   743)  |
-      | Divorced      | |      6%  |  15%  |  79%  | |  100% ( 3 383)  |
-      | Widowed       | |      4%  |  14%  |  82%  | |  100% ( 1 807)  |
-      | Married       | |      9%  |   9%  |  82%  | |  100% (10 117)  |
-      |**Total**      | |    **9%**|**15%**|**76%**| |**100%** (21 483)|
+      |               | *race* |       |       | |               |
+      |---------------|-------:|------:|------:|-|--------------:|
+      | marital       |  Other | Black | White | |     **Total** |
+      |               |        |       |       | |               |
+      | No answer     |    12% |   12% |   76% | |     100% (17) |
+      | Never married |    12% |   24% |   64% | |  100% (5 416) |
+      | Separated     |    15% |   26% |   59% | |    100% (743) |
+      | Divorced      |     6% |   15% |   79% | |  100% (3 383) |
+      | Widowed       |     4% |   14% |   82% | |  100% (1 807) |
+      | Married       |     9% |    9% |   82% | | 100% (10 117) |
+      |               |        |       |       | |               |
+      | **Total**     |     9% |   15% |   76% | | 100% (21 483) |
+      
+      **Note**: row percentages.
       :::
 
 # golden display (tab_md) unchanged: f_ci_cell
@@ -260,7 +263,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -472,18 +476,20 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | marital       | |      Other  |     Black  |     White  | |          Total  |
-      |:--------------|-|------------:|-----------:|-----------:|-|----------------:|
-      |               | | *race*      |            |            | |                 |
-      |               | |*<row%-ci>*  |            |            | |   *<row% (n)>*  |
-      |               | |             |            |            | |                 |
-      | No answer     | |    [3;34]%  |   [3;34]%  |  [53;90]%  | |  100% (    17)  |
-      | Never married | |   [11;13]%  |  [23;25]%  |  [63;65]%  | |  100% ( 5 416)  |
-      | Separated     | |   [12;18]%  |  [23;30]%  |  [55;62]%  | |  100% (   743)  |
-      | Divorced      | |     [5;7]%  |  [13;16]%  |  [78;80]%  | |  100% ( 3 383)  |
-      | Widowed       | |     [3;5]%  |  [13;16]%  |  [80;83]%  | |  100% ( 1 807)  |
-      | Married       | |    [9;10]%  |    [8;9]%  |  [81;83]%  | |  100% (10 117)  |
-      |**Total**      | |  **[9;10]%**|**[14;15]%**|**[76;77]%**| |**100%** (21 483)|
+      |               |   *race* |          |          | |               |
+      |---------------|---------:|---------:|---------:|-|--------------:|
+      | marital       |    Other |    Black |    White | |     **Total** |
+      |               |          |          |          | |               |
+      | No answer     |  [3;34]% |  [3;34]% | [53;90]% | |     100% (17) |
+      | Never married | [11;13]% | [23;25]% | [63;65]% | |  100% (5 416) |
+      | Separated     | [12;18]% | [23;30]% | [55;62]% | |    100% (743) |
+      | Divorced      |   [5;7]% | [13;16]% | [78;80]% | |  100% (3 383) |
+      | Widowed       |   [3;5]% | [13;16]% | [80;83]% | |  100% (1 807) |
+      | Married       |  [9;10]% |   [8;9]% | [81;83]% | | 100% (10 117) |
+      |               |          |          |          | |               |
+      | **Total**     |  [9;10]% | [14;15]% | [76;77]% | | 100% (21 483) |
+      
+      **Note**: row percentages.
       :::
 
 # golden display (tab_md) unchanged: f_ci_diff
@@ -504,7 +510,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -716,20 +723,20 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | marital       | |   Other  |   Black  |   White  | |          Total  |
-      |:--------------|-|---------:|---------:|---------:|-|----------------:|
-      |               | | *race*   |          |          | |                 |
-      |               | |*<row%>*  |          |          | |   *<row% (n)>*  |
-      |               | |          |          |          | |                 |
-      | No answer     | |  12%     |  12%     |  76%     | |  100% (    17)  |
-      | Never married | |  12%***  |  24%***  |  64%***  | |  100% ( 5 416)  |
-      | Separated     | |  15%***  |  26%***  |  59%***  | |  100% (   743)  |
-      | Divorced      | |   6%***  |  15%     |  79%***  | |  100% ( 3 383)  |
-      | Widowed       | |   4%***  |  14%     |  82%***  | |  100% ( 1 807)  |
-      | Married       | |   9%     |   9%***  |  82%***  | |  100% (10 117)  |
-      |**Total**      | | **9%**   |**15%**   |**76%**   | |**100%** (21 483)|
+      |               |    *race* |           |           | |               |
+      |---------------|----------:|----------:|----------:|-|--------------:|
+      | marital       |     Other |     Black |     White | |     **Total** |
+      |               |           |           |           | |               |
+      | No answer     |       12% |       12% |       76% | |     100% (17) |
+      | Never married | 12%\*\*\* | 24%\*\*\* | 64%\*\*\* | |  100% (5 416) |
+      | Separated     | 15%\*\*\* | 26%\*\*\* | 59%\*\*\* | |    100% (743) |
+      | Divorced      |  6%\*\*\* |       15% | 79%\*\*\* | |  100% (3 383) |
+      | Widowed       |  4%\*\*\* |       14% | 82%\*\*\* | |  100% (1 807) |
+      | Married       |        9% |  9%\*\*\* | 82%\*\*\* | | 100% (10 117) |
+      |               |           |           |           | |               |
+      | **Total**     |        9% |       15% |       76% | | 100% (21 483) |
       
-      \*\*\*: significantly different from the reference category (in bold) at the 99.9% confidence level; \*\*: at the 99% level; \*: at the 95% level; no star: not significant.
+      **Note**: row percentages. \*\*\*: significantly different from the reference category (in bold) at the 99.9% confidence level; \*\*: at the 99% level; \*: at the 95% level; no star: not significant.
       :::
 
 # golden display (tab_md) unchanged: f_color_diff
@@ -750,7 +757,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -962,20 +970,21 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | marital       | |      Other  |       Black  |       White  | |             Total  |
-      |:--------------|-|------------:|-------------:|-------------:|-|-------------------:|
-      |               | | *race*      |              |              | |                    |
-      |               | |   *<row%>*  |              |              | |      *<row% (n)>*  |
-      |               | |             |              |              | |                    |
-      | No answer     | |  12%        |   12%        |   76%        | |     100% (    17)  |
-      | Never married | |  12%        |  [24%]{.p1}  |  [64%]{.m2}  | |     100% ( 5 416)  |
-      | Separated     | | [15%]{.p1}  |  [26%]{.p2}  |  [59%]{.m2}  | |     100% (   743)  |
-      | Divorced      | |   6%        |   15%        |   79%        | |     100% ( 3 383)  |
-      | Widowed       | |  [4%]{.m1}  |   14%        |  [82%]{.p1}  | |     100% ( 1 807)  |
-      | Married       | |   9%        |   [9%]{.m1}  |  [82%]{.p1}  | |     100% (10 117)  |
-      |**Total**      | | **9%**      | **15%**      | **76%**      | | **100%** (21 483)  |
+      |               |     *race* |            |            | |               |
+      |---------------|-----------:|-----------:|-----------:|-|--------------:|
+      | marital       |      Other |      Black |      White | |     **Total** |
+      |               |            |            |            | |               |
+      | No answer     |        12% |        12% |        76% | |     100% (17) |
+      | Never married |        12% | [24%]{.p1} | [64%]{.m2} | |  100% (5 416) |
+      | Separated     | [15%]{.p1} | [26%]{.p2} | [59%]{.m2} | |    100% (743) |
+      | Divorced      |         6% |        15% |        79% | |  100% (3 383) |
+      | Widowed       |  [4%]{.m1} |        14% | [82%]{.p1} | |  100% (1 807) |
+      | Married       |         9% |  [9%]{.m1} | [82%]{.p1} | | 100% (10 117) |
+      |               |            |            |            | |               |
+      | **Total**     |         9% |        15% |        76% | | 100% (21 483) |
       
-      Percentage points (risk) difference: cell ≥ the Total row **[+5]{.p1}**; **[+10]{.p2}**; **[+20]{.p3}**; **[+30]{.p4}** points; cell ≤ the Total row **[-5]{.m1}**; **[-10]{.m2}**; **[-20]{.m3}**; **[-30]{.m4}** points.
+      **Note**: row percentages.\
+      **Colours**: percentage points (risk) difference from the Total row, [+5]{.p1} [+10]{.p2} [+20]{.p3} [+30]{.p4}; [-5]{.m1} [-10]{.m2} [-20]{.m3} [-30]{.m4} points.
       :::
 
 # golden display (tab_md) unchanged: n_mean
@@ -996,7 +1005,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -1208,44 +1218,44 @@
       </style>
       
       ::: {.tabxplor-tab}
-      |               | race                | |                 mean  | |                 mean  |
-      |:--------------|:--------------------|-|----------------------:|-|----------------------:|
-      |               |                     | | *age*                 | | *tvhours*             |
-      |               |                     | |        *<mean (cv)>*  | |        *<mean (cv)>*  |
-      |               |                     | |                       | |                       |
-      | No answer     | Other               | | [34.0]{.m2} (cv 25%)  | | [2.0]{.m2}            |
-      |               | Black               | | [64.0]{.p2}           | |                       |
-      |               | White               | | [56.0]{.p1} (cv 28%)  | | [2.6]{.m1} (cv  45%)  |
-      |               | Total No answer     | | [52.4]{.p1} (cv 32%)  | | [2.6]{.m1} (cv  44%)  |
-      |               |                     | |                       | |                       |
-      | Never married | Other               | | [30.2]{.m3} (cv 35%)  | |        2.8 (cv  94%)  |
-      |               | Black               | | [34.5]{.m2} (cv 35%)  | | [4.2]{.p2} (cv  82%)  |
-      |               | White               | | [34.4]{.m2} (cv 41%)  | |        2.8 (cv  93%)  |
-      |               | Total Never married | | [33.9]{.m2} (cv 40%)  | |        3.1 (cv  92%)  |
-      |               |                     | |                       | |                       |
-      | Separated     | Other               | | [42.5]{.m1} (cv 30%)  | | [3.3]{.p1} (cv  99%)  |
-      |               | Black               | |        46.2 (cv 29%)  | | [5.1]{.p3} (cv  93%)  |
-      |               | White               | |        45.6 (cv 30%)  | |        2.9 (cv  96%)  |
-      |               | Total Separated     | |        45.3 (cv 30%)  | | [3.5]{.p1} (cv 101%)  |
-      |               |                     | |                       | |                       |
-      | Divorced      | Other               | |        45.5 (cv 26%)  | |        3.0 (cv  92%)  |
-      |               | Black               | |        51.0 (cv 25%)  | | [4.3]{.p2} (cv  88%)  |
-      |               | White               | |        51.6 (cv 26%)  | |        2.9 (cv  85%)  |
-      |               | Total Divorced      | |        51.1 (cv 26%)  | |        3.1 (cv  89%)  |
-      |               |                     | |                       | |                       |
-      | Widowed       | Other               | | [64.5]{.p2} (cv 23%)  | | [4.2]{.p2} (cv  67%)  |
-      |               | Black               | | [67.5]{.p2} (cv 21%)  | | [4.7]{.p3} (cv  78%)  |
-      |               | White               | | [72.8]{.p3} (cv 17%)  | | [3.7]{.p2} (cv  72%)  |
-      |               | Total Widowed       | | [71.7]{.p3} (cv 18%)  | | [3.9]{.p2} (cv  74%)  |
-      |               |                     | |                       | |                       |
-      | Married       | Other               | | [42.2]{.m1} (cv 31%)  | | [2.5]{.m2} (cv  76%)  |
-      |               | Black               | |        46.4 (cv 29%)  | | [3.8]{.p2} (cv  81%)  |
-      |               | White               | |        49.7 (cv 31%)  | | [2.6]{.m1} (cv  78%)  |
-      |               | Total Married       | |        48.7 (cv 31%)  | | [2.7]{.m1} (cv  80%)  |
-      |               |                     | |                       | |                       |
-      | Ensemble      |**Total Ensemble**   | |    **47.2** (cv 37%)  | |    **3.0** (cv  87%)  |
+      |                 |           |                *age* | |            *tvhours* |
+      |----------------:|-----------|---------------------:|-|---------------------:|
+      |                 | race      |                 mean | |                 mean |
+      |                 |           |                      | |                      |
+      |     *No answer* | Other     | [34.0]{.m2} (cv 25%) | |           [2.0]{.m2} |
+      |                 | Black     |          [64.0]{.p2} | |                    — |
+      |                 | White     | [56.0]{.p1} (cv 28%) | |  [2.6]{.m1} (cv 45%) |
+      |                 | **Total** | [52.4]{.p1} (cv 32%) | |  [2.6]{.m1} (cv 44%) |
+      |                 |           |                      | |                      |
+      | *Never married* | Other     | [30.2]{.m3} (cv 35%) | |         2.8 (cv 94%) |
+      |                 | Black     | [34.5]{.m2} (cv 35%) | |  [4.2]{.p2} (cv 82%) |
+      |                 | White     | [34.4]{.m2} (cv 41%) | |         2.8 (cv 93%) |
+      |                 | **Total** | [33.9]{.m2} (cv 40%) | |         3.1 (cv 92%) |
+      |                 |           |                      | |                      |
+      |     *Separated* | Other     | [42.5]{.m1} (cv 30%) | |  [3.3]{.p1} (cv 99%) |
+      |                 | Black     |        46.2 (cv 29%) | |  [5.1]{.p3} (cv 93%) |
+      |                 | White     |        45.6 (cv 30%) | |         2.9 (cv 96%) |
+      |                 | **Total** |        45.3 (cv 30%) | | [3.5]{.p1} (cv 101%) |
+      |                 |           |                      | |                      |
+      |      *Divorced* | Other     |        45.5 (cv 26%) | |         3.0 (cv 92%) |
+      |                 | Black     |        51.0 (cv 25%) | |  [4.3]{.p2} (cv 88%) |
+      |                 | White     |        51.6 (cv 26%) | |         2.9 (cv 85%) |
+      |                 | **Total** |        51.1 (cv 26%) | |         3.1 (cv 89%) |
+      |                 |           |                      | |                      |
+      |       *Widowed* | Other     | [64.5]{.p2} (cv 23%) | |  [4.2]{.p2} (cv 67%) |
+      |                 | Black     | [67.5]{.p2} (cv 21%) | |  [4.7]{.p3} (cv 78%) |
+      |                 | White     | [72.8]{.p3} (cv 17%) | |  [3.7]{.p2} (cv 72%) |
+      |                 | **Total** | [71.7]{.p3} (cv 18%) | |  [3.9]{.p2} (cv 74%) |
+      |                 |           |                      | |                      |
+      |       *Married* | Other     | [42.2]{.m1} (cv 31%) | |  [2.5]{.m2} (cv 76%) |
+      |                 | Black     |        46.4 (cv 29%) | |  [3.8]{.p2} (cv 81%) |
+      |                 | White     |        49.7 (cv 31%) | |  [2.6]{.m1} (cv 78%) |
+      |                 | **Total** |        48.7 (cv 31%) | |  [2.7]{.m1} (cv 80%) |
+      |                 |           |                      | |                      |
+      |                 | **Total** |        47.2 (cv 37%) | |         3.0 (cv 87%) |
       
-      Ratio of means: cell ≥ the Total Ensemble row **[×1.1]{.p1}**; **[×1.2]{.p2}**; **[×1.5]{.p3}**; **[×2]{.p4}**; cell ≤ the Total Ensemble row **[÷1.1]{.m1}**; **[÷1.2]{.m2}**; **[÷1.5]{.m3}**; **[÷2]{.m4}**.
+      **Note**: —: no observation.\
+      **Colours**: ratio of means from the Total Ensemble row, [×1.1]{.p1} [×1.2]{.p2} [×1.5]{.p3} [×2]{.p4}; [÷1.1]{.m1} [÷1.2]{.m2} [÷1.5]{.m3} [÷2]{.m4}.
       :::
 
 # golden display (tab_md) unchanged: n_mean_ci
@@ -1266,7 +1276,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -1478,14 +1489,13 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | race  | |     mean-ci  | |    mean-ci  |
-      |:------|-|-------------:|-|------------:|
-      |       | | *age*        | | *tvhours*   |
-      |       | | *<mean-ci>*  | |*<mean-ci>*  |
-      |       | |              | |             |
-      | Other | | [38.8;40.1]  | |  [2.6;2.9]  |
-      | Black | | [43.3;44.5]  | |  [4.0;4.3]  |
-      | White | | [48.5;49.0]  | |  [2.7;2.8]  |
+      |       |       *age* | | *tvhours* |
+      |-------|------------:|-|----------:|
+      | race  |     mean-ci | |   mean-ci |
+      |       |             | |           |
+      | Other | [38.8;40.1] | | [2.6;2.9] |
+      | Black | [43.3;44.5] | | [4.0;4.3] |
+      | White | [48.5;49.0] | | [2.7;2.8] |
       :::
 
 # golden display (tab_md) unchanged: totn_drop
@@ -1506,7 +1516,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -1718,16 +1729,18 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | g       | |       x  |     y  | |       p  |     q  |     r  | |   Total  |
-      |:--------|-|---------:|-------:|-|---------:|-------:|-------:|-|---------:|
-      |         | | *h*      |        | | *k*      |        |        | |          |
-      |         | |*<col%>*  |        | |*<col%>*  |        |        | |*<col%>*  |
-      |         | |          |        | |          |        |        | |          |
-      | A       | |     35%  |   29%  | |     30%  |   37%  |   36%  | |     34%  |
-      | B       | |     36%  |   38%  | |     36%  |   37%  |   35%  | |     36%  |
-      | C       | |     29%  |   33%  | |     34%  |   26%  |   29%  | |     30%  |
-      |**Total**| |  **100%**|**100%**| |  **100%**|**100%**|**100%**| |  **100%**|
-      | n       | |     244  |   270  | |     183  |   169  |   193  | |     545  |
+      |           |  *h* |      | |  *k* |      |      | |           |
+      |-----------|-----:|-----:|-|-----:|-----:|-----:|-|----------:|
+      | g         |    x |    y | |    p |    q |    r | | **Total** |
+      |           |      |      | |      |      |      | |           |
+      | A         |  35% |  29% | |  30% |  37% |  36% | |       34% |
+      | B         |  36% |  38% | |  36% |  37% |  35% | |       36% |
+      | C         |  29% |  33% | |  34% |  26% |  29% | |       30% |
+      |           |      |      | |      |      |      | |           |
+      | **Total** | 100% | 100% | | 100% | 100% | 100% | |      100% |
+      | n         |  244 |  270 | |  183 |  169 |  193 | |       545 |
+      
+      **Note**: column percentages.
       :::
 
 # golden display (tab_md) unchanged: f_selfcross
@@ -1748,7 +1761,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -1960,18 +1974,20 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | marital       | |No answer  |Never married  |Separated  |Divorced  |Widowed  |Married  | |          Total  |
-      |:--------------|-|----------:|--------------:|----------:|---------:|--------:|--------:|-|----------------:|
-      |               | | *marital* |               |           |          |         |         | |                 |
-      |               | | *<row%>*  |               |           |          |         |         | |   *<row% (n)>*  |
-      |               | |           |               |           |          |         |         | |                 |
-      | No answer     | |     100%  |           0%  |       0%  |      0%  |     0%  |     0%  | |  100% (    17)  |
-      | Never married | |       0%  |         100%  |       0%  |      0%  |     0%  |     0%  | |  100% ( 5 416)  |
-      | Separated     | |       0%  |           0%  |     100%  |      0%  |     0%  |     0%  | |  100% (   743)  |
-      | Divorced      | |       0%  |           0%  |       0%  |    100%  |     0%  |     0%  | |  100% ( 3 383)  |
-      | Widowed       | |       0%  |           0%  |       0%  |      0%  |   100%  |     0%  | |  100% ( 1 807)  |
-      | Married       | |       0%  |           0%  |       0%  |      0%  |     0%  |   100%  | |  100% (10 117)  |
-      |**Total**      | |     **0%**|        **25%**|     **3%**|   **16%**|   **8%**|  **47%**| |**100%** (21 483)|
+      |               | *marital* |               |           |          |         |         | |               |
+      |---------------|----------:|--------------:|----------:|---------:|--------:|--------:|-|--------------:|
+      | marital       | No answer | Never married | Separated | Divorced | Widowed | Married | |     **Total** |
+      |               |           |               |           |          |         |         | |               |
+      | No answer     |      100% |            0% |        0% |       0% |      0% |      0% | |     100% (17) |
+      | Never married |        0% |          100% |        0% |       0% |      0% |      0% | |  100% (5 416) |
+      | Separated     |        0% |            0% |      100% |       0% |      0% |      0% | |    100% (743) |
+      | Divorced      |        0% |            0% |        0% |     100% |      0% |      0% | |  100% (3 383) |
+      | Widowed       |        0% |            0% |        0% |       0% |    100% |      0% | |  100% (1 807) |
+      | Married       |        0% |            0% |        0% |       0% |      0% |    100% | | 100% (10 117) |
+      |               |           |               |           |          |         |         | |               |
+      | **Total**     |        0% |           25% |        3% |      16% |      8% |     47% | | 100% (21 483) |
+      
+      **Note**: row percentages.
       :::
 
 # golden display (tab_md) unchanged: n_mean_w
@@ -1992,7 +2008,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -2204,18 +2221,18 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | g       | |            mean  |
-      |:--------|-|-----------------:|
-      |         | | *v*              |
-      |         | |   *<mean (cv)>*  |
-      |         | |                  |
-      | A       | |     10 (cv 28%)  |
-      | B       | |     10 (cv 28%)  |
-      | C       | |     10 (cv 32%)  |
-      |**Total**| | **10** (cv 29%)  |
+      |           |         *v* |
+      |-----------|------------:|
+      | g         |        mean |
+      |           |             |
+      | A         | 10 (cv 28%) |
+      | B         | 10 (cv 28%) |
+      | C         | 10 (cv 32%) |
+      |           |             |
+      | **Total** | 10 (cv 29%) |
       
-      Weighted by w.\
-      Ratio of means: cell ≥ the Total row **[×1.1]{.p1}**; **[×1.2]{.p2}**; **[×1.5]{.p3}**; **[×2]{.p4}**; cell ≤ the Total row **[÷1.1]{.m1}**; **[÷1.2]{.m2}**; **[÷1.5]{.m3}**; **[÷2]{.m4}**.
+      **Note**: Weighted by w.\
+      **Colours**: ratio of means from the Total row, [×1.1]{.p1} [×1.2]{.p2} [×1.5]{.p3} [×2]{.p4}; [÷1.1]{.m1} [÷1.2]{.m2} [÷1.5]{.m3} [÷2]{.m4}.
       :::
 
 # golden display (tab_md) unchanged: n_mean_sparse
@@ -2236,7 +2253,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -2448,17 +2466,18 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | grp     | |                mean  |
-      |:--------|-|---------------------:|
-      |         | | *v*                  |
-      |         | |       *<mean (cv)>*  |
-      |         | |                      |
-      | A       | | [2.5]{.m1} (cv 52%)  |
-      | B       | | [5.0]{.p3}           |
-      | C       | |                      |
-      |**Total**| |    **3.0** (cv 53%)  |
+      |           |                 *v* |
+      |-----------|--------------------:|
+      | grp       |                mean |
+      |           |                     |
+      | A         | [2.5]{.m1} (cv 52%) |
+      | B         |          [5.0]{.p3} |
+      | C         |                   — |
+      |           |                     |
+      | **Total** |        3.0 (cv 53%) |
       
-      Ratio of means: cell ≥ the Total row **[×1.1]{.p1}**; **[×1.2]{.p2}**; **[×1.5]{.p3}**; **[×2]{.p4}**; cell ≤ the Total row **[÷1.1]{.m1}**; **[÷1.2]{.m2}**; **[÷1.5]{.m3}**; **[÷2]{.m4}**.
+      **Note**: —: no observation.\
+      **Colours**: ratio of means from the Total row, [×1.1]{.p1} [×1.2]{.p2} [×1.5]{.p3} [×2]{.p4}; [÷1.1]{.m1} [÷1.2]{.m2} [÷1.5]{.m3} [÷2]{.m4}.
       :::
 
 # golden display (tab_md) unchanged: totn_row_drop
@@ -2479,7 +2498,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -2691,15 +2711,17 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | g       | |       x  |    y  | |       p  |    q  |    r  | |             Total  |
-      |:--------|-|---------:|------:|-|---------:|------:|------:|-|-------------------:|
-      |         | | *h*      |       | | *k*      |       |       | |                    |
-      |         | |*<row%>*  |       | |*<row%>*  |       |       | |*<row% (n_range)>*  |
-      |         | |          |       | |          |       |       | |                    |
-      | A       | |     52%  |  48%  | |     29%  |  34%  |  37%  | |    100% (165-187)  |
-      | B       | |     46%  |  54%  | |     34%  |  32%  |  34%  | |    100% (191-195)  |
-      | C       | |     44%  |  56%  | |     39%  |  27%  |  34%  | |    100% (158-163)  |
-      |**Total**| |   **47%**|**53%**| |   **34%**|**31%**|**35%**| |  **100%** (514-545)|
+      |           | *h* |     | | *k* |     |     | |                |
+      |-----------|----:|----:|-|----:|----:|----:|-|---------------:|
+      | g         |   x |   y | |   p |   q |   r | |      **Total** |
+      |           |     |     | |     |     |     | |                |
+      | A         | 52% | 48% | | 29% | 34% | 37% | | 100% (165-187) |
+      | B         | 46% | 54% | | 34% | 32% | 34% | | 100% (191-195) |
+      | C         | 44% | 56% | | 39% | 27% | 34% | | 100% (158-163) |
+      |           |     |     | |     |     |     | |                |
+      | **Total** | 47% | 53% | | 34% | 31% | 35% | | 100% (514-545) |
+      
+      **Note**: row percentages.
       :::
 
 # golden display (tab_md) unchanged: n_mean_color
@@ -2720,7 +2742,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -2932,17 +2955,17 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | race    | |                 mean  | |                mean  |
-      |:--------|-|----------------------:|-|---------------------:|
-      |         | | *age*                 | | *tvhours*            |
-      |         | |        *<mean (cv)>*  | |       *<mean (cv)>*  |
-      |         | |                       | |                      |
-      | Other   | | [39.5]{.m3} (cv 36%)  | |        2.8 (cv 87%)  |
-      | Black   | | [43.9]{.m1} (cv 37%)  | | [4.2]{.p3} (cv 84%)  |
-      | White   | |        48.7 (cv 36%)  | |        2.8 (cv 84%)  |
-      |**Total**| |    **47.2** (cv 37%)  | |    **3.0** (cv 87%)  |
+      |           |                *age* | |           *tvhours* |
+      |-----------|---------------------:|-|--------------------:|
+      | race      |                 mean | |                mean |
+      |           |                      | |                     |
+      | Other     | [39.5]{.m3} (cv 36%) | |        2.8 (cv 87%) |
+      | Black     | [43.9]{.m1} (cv 37%) | | [4.2]{.p3} (cv 84%) |
+      | White     |        48.7 (cv 36%) | |        2.8 (cv 84%) |
+      |           |                      | |                     |
+      | **Total** |        47.2 (cv 37%) | |        3.0 (cv 87%) |
       
-      Standardized mean difference: cell ≥ the Total row **[+0.1]{.p1}**; **[+0.2]{.p2}**; **[+0.4]{.p3}**; **[+0.8]{.p4}** SD; cell ≤ the Total row **[-0.1]{.m1}**; **[-0.2]{.m2}**; **[-0.4]{.m3}**; **[-0.8]{.m4}** SD.
+      **Colours**: standardized mean difference from the Total row, [+0.1]{.p1} [+0.2]{.p2} [+0.4]{.p3} [+0.8]{.p4}; [-0.1]{.m1} [-0.2]{.m2} [-0.4]{.m3} [-0.8]{.m4} SD.
       :::
 
 # golden display (tab_md) unchanged: n_mean_tottab
@@ -2963,7 +2986,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -3175,47 +3199,47 @@
       </style>
       
       ::: {.tabxplor-tab}
-      |               | race                | |                 mean  | |                 mean  |
-      |:--------------|:--------------------|-|----------------------:|-|----------------------:|
-      |               |                     | | *age*                 | | *tvhours*             |
-      |               |                     | |        *<mean (cv)>*  | |        *<mean (cv)>*  |
-      |               |                     | |                       | |                       |
-      | No answer     | Other               | | [34.0]{.m2} (cv 25%)  | | [2.0]{.m2}            |
-      |               | Black               | | [64.0]{.p2}           | |                       |
-      |               | White               | | [56.0]{.p1} (cv 28%)  | | [2.6]{.m1} (cv  45%)  |
-      |               | Total No answer     | | [52.4]{.p1} (cv 32%)  | | [2.6]{.m1} (cv  44%)  |
-      |               |                     | |                       | |                       |
-      | Never married | Other               | | [30.2]{.m3} (cv 35%)  | |        2.8 (cv  94%)  |
-      |               | Black               | | [34.5]{.m2} (cv 35%)  | | [4.2]{.p2} (cv  82%)  |
-      |               | White               | | [34.4]{.m2} (cv 41%)  | |        2.8 (cv  93%)  |
-      |               | Total Never married | | [33.9]{.m2} (cv 40%)  | |        3.1 (cv  92%)  |
-      |               |                     | |                       | |                       |
-      | Separated     | Other               | | [42.5]{.m1} (cv 30%)  | | [3.3]{.p1} (cv  99%)  |
-      |               | Black               | |        46.2 (cv 29%)  | | [5.1]{.p3} (cv  93%)  |
-      |               | White               | |        45.6 (cv 30%)  | |        2.9 (cv  96%)  |
-      |               | Total Separated     | |        45.3 (cv 30%)  | | [3.5]{.p1} (cv 101%)  |
-      |               |                     | |                       | |                       |
-      | Divorced      | Other               | |        45.5 (cv 26%)  | |        3.0 (cv  92%)  |
-      |               | Black               | |        51.0 (cv 25%)  | | [4.3]{.p2} (cv  88%)  |
-      |               | White               | |        51.6 (cv 26%)  | |        2.9 (cv  85%)  |
-      |               | Total Divorced      | |        51.1 (cv 26%)  | |        3.1 (cv  89%)  |
-      |               |                     | |                       | |                       |
-      | Widowed       | Other               | | [64.5]{.p2} (cv 23%)  | | [4.2]{.p2} (cv  67%)  |
-      |               | Black               | | [67.5]{.p2} (cv 21%)  | | [4.7]{.p3} (cv  78%)  |
-      |               | White               | | [72.8]{.p3} (cv 17%)  | | [3.7]{.p2} (cv  72%)  |
-      |               | Total Widowed       | | [71.7]{.p3} (cv 18%)  | | [3.9]{.p2} (cv  74%)  |
-      |               |                     | |                       | |                       |
-      | Married       | Other               | | [42.2]{.m1} (cv 31%)  | | [2.5]{.m2} (cv  76%)  |
-      |               | Black               | |        46.4 (cv 29%)  | | [3.8]{.p2} (cv  81%)  |
-      |               | White               | |        49.7 (cv 31%)  | | [2.6]{.m1} (cv  78%)  |
-      |               | Total Married       | |        48.7 (cv 31%)  | | [2.7]{.m1} (cv  80%)  |
-      |               |                     | |                       | |                       |
-      | Ensemble      | Other               | | [39.5]{.m1} (cv 36%)  | |        2.8 (cv  87%)  |
-      |               | Black               | |        43.9 (cv 37%)  | | [4.2]{.p2} (cv  84%)  |
-      |               | White               | |        48.7 (cv 36%)  | |        2.8 (cv  84%)  |
-      |               |**Total Ensemble**   | |    **47.2** (cv 37%)  | |    **3.0** (cv  87%)  |
+      |                 |           |                *age* | |            *tvhours* |
+      |----------------:|-----------|---------------------:|-|---------------------:|
+      |                 | race      |                 mean | |                 mean |
+      |                 |           |                      | |                      |
+      |     *No answer* | Other     | [34.0]{.m2} (cv 25%) | |           [2.0]{.m2} |
+      |                 | Black     |          [64.0]{.p2} | |                    — |
+      |                 | White     | [56.0]{.p1} (cv 28%) | |  [2.6]{.m1} (cv 45%) |
+      |                 | **Total** | [52.4]{.p1} (cv 32%) | |  [2.6]{.m1} (cv 44%) |
+      |                 |           |                      | |                      |
+      | *Never married* | Other     | [30.2]{.m3} (cv 35%) | |         2.8 (cv 94%) |
+      |                 | Black     | [34.5]{.m2} (cv 35%) | |  [4.2]{.p2} (cv 82%) |
+      |                 | White     | [34.4]{.m2} (cv 41%) | |         2.8 (cv 93%) |
+      |                 | **Total** | [33.9]{.m2} (cv 40%) | |         3.1 (cv 92%) |
+      |                 |           |                      | |                      |
+      |     *Separated* | Other     | [42.5]{.m1} (cv 30%) | |  [3.3]{.p1} (cv 99%) |
+      |                 | Black     |        46.2 (cv 29%) | |  [5.1]{.p3} (cv 93%) |
+      |                 | White     |        45.6 (cv 30%) | |         2.9 (cv 96%) |
+      |                 | **Total** |        45.3 (cv 30%) | | [3.5]{.p1} (cv 101%) |
+      |                 |           |                      | |                      |
+      |      *Divorced* | Other     |        45.5 (cv 26%) | |         3.0 (cv 92%) |
+      |                 | Black     |        51.0 (cv 25%) | |  [4.3]{.p2} (cv 88%) |
+      |                 | White     |        51.6 (cv 26%) | |         2.9 (cv 85%) |
+      |                 | **Total** |        51.1 (cv 26%) | |         3.1 (cv 89%) |
+      |                 |           |                      | |                      |
+      |       *Widowed* | Other     | [64.5]{.p2} (cv 23%) | |  [4.2]{.p2} (cv 67%) |
+      |                 | Black     | [67.5]{.p2} (cv 21%) | |  [4.7]{.p3} (cv 78%) |
+      |                 | White     | [72.8]{.p3} (cv 17%) | |  [3.7]{.p2} (cv 72%) |
+      |                 | **Total** | [71.7]{.p3} (cv 18%) | |  [3.9]{.p2} (cv 74%) |
+      |                 |           |                      | |                      |
+      |       *Married* | Other     | [42.2]{.m1} (cv 31%) | |  [2.5]{.m2} (cv 76%) |
+      |                 | Black     |        46.4 (cv 29%) | |  [3.8]{.p2} (cv 81%) |
+      |                 | White     |        49.7 (cv 31%) | |  [2.6]{.m1} (cv 78%) |
+      |                 | **Total** |        48.7 (cv 31%) | |  [2.7]{.m1} (cv 80%) |
+      |                 |           |                      | |                      |
+      |      *Ensemble* | Other     | [39.5]{.m1} (cv 36%) | |         2.8 (cv 87%) |
+      |                 | Black     |        43.9 (cv 37%) | |  [4.2]{.p2} (cv 84%) |
+      |                 | White     |        48.7 (cv 36%) | |         2.8 (cv 84%) |
+      |                 | **Total** |        47.2 (cv 37%) | |         3.0 (cv 87%) |
       
-      Ratio of means: cell ≥ the Total Ensemble row **[×1.1]{.p1}**; **[×1.2]{.p2}**; **[×1.5]{.p3}**; **[×2]{.p4}**; cell ≤ the Total Ensemble row **[÷1.1]{.m1}**; **[÷1.2]{.m2}**; **[÷1.5]{.m3}**; **[÷2]{.m4}**.
+      **Note**: —: no observation.\
+      **Colours**: ratio of means from the Total Ensemble row, [×1.1]{.p1} [×1.2]{.p2} [×1.5]{.p3} [×2]{.p4}; [÷1.1]{.m1} [÷1.2]{.m2} [÷1.5]{.m3} [÷2]{.m4}.
       :::
 
 # golden display (tab_md) unchanged: f_col_ref_lvl
@@ -3236,7 +3260,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -3448,21 +3473,22 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | marital       | |        Other  |    Black  |        White  | |        Total  |
-      |:--------------|-|--------------:|----------:|--------------:|-|--------------:|
-      |               | | *race*        |           |               | |               |
-      |               | |     *<col%>*  |           |               | |     *<col%>*  |
-      |               | |               |           |               | |               |
-      | No answer     | |     0%        |     0%    |     0%        | |     0%        |
-      | Never married | |   [32%]{.m1}  |    42%    |   [21%]{.m3}  | |   [25%]{.m2}  |
-      | Separated     | |     6%        |     6%    |     3%        | |     3%        |
-      | Divorced      | |    11%        |    16%    |    16%        | |    16%        |
-      | Widowed       | |     4%        |     8%    |     9%        | |     8%        |
-      | Married       | |   [48%]{.p2}  |    28%    |   [51%]{.p3}  | |   [47%]{.p2}  |
-      |**Total**      | | **100%**      | **100%**  | **100%**      | | **100%**      |
-      | n             | |  1 959        |  3 129    | 16 395        | | 21 483        |
+      |               |     *race* |           |            | |            |
+      |---------------|-----------:|----------:|-----------:|-|-----------:|
+      | marital       |      Other | **Black** |      White | |  **Total** |
+      |               |            |           |            | |            |
+      | No answer     |         0% |        0% |         0% | |         0% |
+      | Never married | [32%]{.m1} |       42% | [21%]{.m3} | | [25%]{.m2} |
+      | Separated     |         6% |        6% |         3% | |         3% |
+      | Divorced      |        11% |       16% |        16% | |        16% |
+      | Widowed       |         4% |        8% |         9% | |         8% |
+      | Married       | [48%]{.p2} |       28% | [51%]{.p3} | | [47%]{.p2} |
+      |               |            |           |            | |            |
+      | **Total**     |       100% |      100% |       100% | |       100% |
+      | n             |      1 959 |     3 129 |     16 395 | |     21 483 |
       
-      Percentage points (risk) difference: cell ≥ the reference category (in bold) **[+5]{.p1}**; **[+10]{.p2}**; **[+20]{.p3}**; **[+30]{.p4}** points; cell ≤ ref **[-5]{.m1}**; **[-10]{.m2}**; **[-20]{.m3}**; **[-30]{.m4}** points.
+      **Note**: column percentages.\
+      **Colours**: percentage points (risk) difference from the reference category (in bold), [+5]{.p1} [+10]{.p2} [+20]{.p3} [+30]{.p4}; [-5]{.m1} [-10]{.m2} [-20]{.m3} [-30]{.m4} points.
       :::
 
 # golden display (tab_md) unchanged: f_col_ref_multi
@@ -3483,7 +3509,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -3695,21 +3722,22 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | marital       | |        Other  |    Black  |        White  | |    No answer  |   Don't know  |Inter-nondenominational  |Native american  |    Christian  |Orthodox-christian  | Moslem/islam  |Other eastern  |     Hinduism  |     Buddhism  |    Other  |     None  |       Jewish  |     Catholic  |   Protestant  | |        Total  |
-      |:--------------|-|--------------:|----------:|--------------:|-|--------------:|--------------:|------------------------:|----------------:|--------------:|-------------------:|--------------:|--------------:|--------------:|--------------:|----------:|----------:|--------------:|--------------:|--------------:|-|--------------:|
-      |               | | *race*        |           |               | | *relig*       |               |                         |                 |               |                    |               |               |               |               |           |           |               |               |               | |               |
-      |               | |     *<col%>*  |           |               | |     *<col%>*  |               |                         |                 |               |                    |               |               |               |               |           |           |               |               |               | |     *<col%>*  |
-      |               | |               |           |               | |               |               |                         |                 |               |                    |               |               |               |               |           |           |               |               |               | |               |
-      | No answer     | |     0%        |     0%    |     0%        | |     4%        |     0%        |     0%                  |     0%          |     0%        |     0%             |     0%        |     0%        |     0%        |     1%        |     0%    |     0%    |     0%        |     0%        |     0%        | |     0%        |
-      | Never married | |   [32%]{.m1}  |    42%    |   [21%]{.m3}  | |   [24%]{.m2}  |    40%        |   [28%]{.m2}            |   [35%]{.m1}    |   [32%]{.m1}  |   [14%]{.m3}       |   [30%]{.m2}  |   [31%]{.m1}  |   [31%]{.m1}  |   [33%]{.m1}  |    38%    |    40%    |   [24%]{.m2}  |   [25%]{.m2}  |   [20%]{.m3}  | |   [25%]{.m2}  |
-      | Separated     | |     6%        |     6%    |     3%        | |     3%        |   [20%]{.p2}  |     3%                  |    [9%]{.p1}    |     5%        |     2%             |     3%        |     3%        |     0%        |     3%        |     2%    |     3%    |     2%        |     4%        |     3%        | |     3%        |
-      | Divorced      | |    11%        |    16%    |    16%        | |    14%        |    [7%]{.m1}  |   [24%]{.p1}            |    17%          |    19%        |    15%             |    14%        |    19%        |    [3%]{.m2}  |    14%        |    21%    |    16%    |    14%        |    13%        |    17%        | |    16%        |
-      | Widowed       | |     4%        |     8%    |     9%        | |     8%        |     0%        |     3%                  |    [9%]{.p1}    |     3%        |     3%             |     0%        |     6%        |     0%        |     5%        |     4%    |     3%    |   [10%]{.p1}  |    [8%]{.p1}  |   [11%]{.p1}  | |    [8%]{.p1}  |
-      | Married       | |   [48%]{.p2}  |    28%    |   [51%]{.p3}  | |   [47%]{.p2}  |    33%        |   [43%]{.p1}            |   [30%]{.m1}    |    41%        |   [66%]{.p3}       |   [53%]{.p2}  |    41%        |   [66%]{.p3}  |   [44%]{.p1}  |    35%    |    37%    |   [51%]{.p2}  |   [50%]{.p2}  |   [50%]{.p2}  | |   [47%]{.p2}  |
-      |**Total**      | | **100%**      | **100%**  | **100%**      | | **100%**      | **100%**      | **100%**                | **100%**        | **100%**      | **100%**           | **100%**      | **100%**      | **100%**      | **100%**      | **100%**  | **100%**  | **100%**      | **100%**      | **100%**      | | **100%**      |
-      | n             | |  1 959        |  3 129    | 16 395        | |     93        |     15        |    109                  |     23          |    689        |     95             |    104        |     32        |     71        |    147        |    224    |  3 523    |    388        |  5 124        | 10 846        | | 21 483        |
+      |               |     *race* |           |            | |    *relig* |            |                         |                 |            |                    |              |               |            |            |       |          |            |            |            | |            |
+      |---------------|-----------:|----------:|-----------:|-|-----------:|-----------:|------------------------:|----------------:|-----------:|-------------------:|-------------:|--------------:|-----------:|-----------:|------:|---------:|-----------:|-----------:|-----------:|-|-----------:|
+      | marital       |      Other | **Black** |      White | |  No answer | Don't know | Inter-nondenominational | Native american |  Christian | Orthodox-christian | Moslem/islam | Other eastern |   Hinduism |   Buddhism | Other | **None** |     Jewish |   Catholic | Protestant | |  **Total** |
+      |               |            |           |            | |            |            |                         |                 |            |                    |              |               |            |            |       |          |            |            |            | |            |
+      | No answer     |         0% |        0% |         0% | |         4% |         0% |                      0% |              0% |         0% |                 0% |           0% |            0% |         0% |         1% |    0% |       0% |         0% |         0% |         0% | |         0% |
+      | Never married | [32%]{.m1} |       42% | [21%]{.m3} | | [24%]{.m2} |        40% |              [28%]{.m2} |      [35%]{.m1} | [32%]{.m1} |         [14%]{.m3} |   [30%]{.m2} |    [31%]{.m1} | [31%]{.m1} | [33%]{.m1} |   38% |      40% | [24%]{.m2} | [25%]{.m2} | [20%]{.m3} | | [25%]{.m2} |
+      | Separated     |         6% |        6% |         3% | |         3% | [20%]{.p2} |                      3% |       [9%]{.p1} |         5% |                 2% |           3% |            3% |         0% |         3% |    2% |       3% |         2% |         4% |         3% | |         3% |
+      | Divorced      |        11% |       16% |        16% | |        14% |  [7%]{.m1} |              [24%]{.p1} |             17% |        19% |                15% |          14% |           19% |  [3%]{.m2} |        14% |   21% |      16% |        14% |        13% |        17% | |        16% |
+      | Widowed       |         4% |        8% |         9% | |         8% |         0% |                      3% |       [9%]{.p1} |         3% |                 3% |           0% |            6% |         0% |         5% |    4% |       3% | [10%]{.p1} |  [8%]{.p1} | [11%]{.p1} | |  [8%]{.p1} |
+      | Married       | [48%]{.p2} |       28% | [51%]{.p3} | | [47%]{.p2} |        33% |              [43%]{.p1} |      [30%]{.m1} |        41% |         [66%]{.p3} |   [53%]{.p2} |           41% | [66%]{.p3} | [44%]{.p1} |   35% |      37% | [51%]{.p2} | [50%]{.p2} | [50%]{.p2} | | [47%]{.p2} |
+      |               |            |           |            | |            |            |                         |                 |            |                    |              |               |            |            |       |          |            |            |            | |            |
+      | **Total**     |       100% |      100% |       100% | |       100% |       100% |                    100% |            100% |       100% |               100% |         100% |          100% |       100% |       100% |  100% |     100% |       100% |       100% |       100% | |       100% |
+      | n             |      1 959 |     3 129 |     16 395 | |         93 |         15 |                     109 |              23 |        689 |                 95 |          104 |            32 |         71 |        147 |   224 |    3 523 |        388 |      5 124 |     10 846 | |     21 483 |
       
-      Percentage points (risk) difference: cell ≥ the reference category (in bold) **[+5]{.p1}**; **[+10]{.p2}**; **[+20]{.p3}**; **[+30]{.p4}** points; cell ≤ ref **[-5]{.m1}**; **[-10]{.m2}**; **[-20]{.m3}**; **[-30]{.m4}** points.
+      **Note**: column percentages.\
+      **Colours**: percentage points (risk) difference from the reference category (in bold), [+5]{.p1} [+10]{.p2} [+20]{.p3} [+30]{.p4}; [-5]{.m1} [-10]{.m2} [-20]{.m3} [-30]{.m4} points.
       :::
 
 # golden display (tab_md) unchanged: f_col_ref_ci
@@ -3730,7 +3758,8 @@
       .tabxplor-tab th,.tabxplor-tab td{border-width:0;}
       .tabxplor-tab table tbody tr:not(:has(td:not(:empty)))>*{border-top-style:solid;border-top-width:1px;padding:0;line-height:0;}
       .tabxplor-tab table td:empty,.tabxplor-tab table th:empty{padding:0;}
-      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty,.tabxplor-tab table thead tr:has(th:not(:empty)) th:empty{border-left-style:solid;border-left-width:1px;}
+      .tabxplor-tab table td{white-space:nowrap;}
+      .tabxplor-tab table tbody tr:has(td:not(:empty)) td:empty{border-left-style:solid;border-left-width:1px;}
       .tabxplor-tab table > thead > tr:first-child > *{border-top-style:solid;border-top-width:1px;}
       .tabxplor-tab table > tbody > tr:last-child > *{border-bottom-style:solid;border-bottom-width:1px;}
       .tabxplor-tab table > tbody > tr:has(td:not(:empty)) > *:last-child,.tabxplor-tab table > thead > tr > *:last-child{border-right-style:solid;border-right-width:1px;}
@@ -3942,20 +3971,20 @@
       </style>
       
       ::: {.tabxplor-tab}
-      | marital       | |    Other  | Black  |     White  | |     Total  |
-      |:--------------|-|----------:|-------:|-----------:|-|-----------:|
-      |               | | *race*    |        |            | |            |
-      |               | | *<col%>*  |        |            | |  *<col%>*  |
-      |               | |           |        |            | |            |
-      | No answer     | |    0%     |    0%  |     0%     | |     0%     |
-      | Never married | |   32%***  |   42%  |    21%***  | |    25%***  |
-      | Separated     | |    6%     |    6%  |     3%***  | |     3%***  |
-      | Divorced      | |   11%***  |   16%  |    16%     | |    16%     |
-      | Widowed       | |    4%***  |    8%  |     9%     | |     8%     |
-      | Married       | |   48%***  |   28%  |    51%***  | |    47%***  |
-      |**Total**      | |**100%**   |**100%**| **100%**   | | **100%**   |
-      | n             | | 1 959     | 3 129  | 16 395     | | 21 483     |
+      |               |    *race* |           |           | |           |
+      |---------------|----------:|----------:|----------:|-|----------:|
+      | marital       |     Other | **Black** |     White | | **Total** |
+      |               |           |           |           | |           |
+      | No answer     |        0% |        0% |        0% | |        0% |
+      | Never married | 32%\*\*\* |       42% | 21%\*\*\* | | 25%\*\*\* |
+      | Separated     |        6% |        6% |  3%\*\*\* | |  3%\*\*\* |
+      | Divorced      | 11%\*\*\* |       16% |       16% | |       16% |
+      | Widowed       |  4%\*\*\* |        8% |        9% | |        8% |
+      | Married       | 48%\*\*\* |       28% | 51%\*\*\* | | 47%\*\*\* |
+      |               |           |           |           | |           |
+      | **Total**     |      100% |      100% |      100% | |      100% |
+      | n             |     1 959 |     3 129 |    16 395 | |    21 483 |
       
-      \*\*\*: significantly different from the reference category (in bold) at the 99.9% confidence level; \*\*: at the 99% level; \*: at the 95% level; no star: not significant.
+      **Note**: column percentages. \*\*\*: significantly different from the reference category (in bold) at the 99.9% confidence level; \*\*: at the 99% level; \*: at the 95% level; no star: not significant.
       :::
 

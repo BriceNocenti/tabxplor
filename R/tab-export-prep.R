@@ -546,8 +546,12 @@ prep_one_table <- function(tab, drop_tab_vars, wrap, compute,
   # bold would reach its LABEL cell (the stat names in the level column), putting a report card in
   # front of the table it describes. What stays bold there is the "Model fit" label, which each
   # backend bolds through the predictor-names COLUMN (`var_name_col`), never through the row.
+  # WARNING: which columns DISCRIMINATE is decided over graded rows alone. An ungraded row is an
+  # anchor in every column, so counting it made a column without a total reference (a mean beside
+  # pct columns) look discriminating, and a `blank` row above `Total` then un-bolded the Total.
+  graded    <- which(row_kind_graded(tab_row_roles(tab)))
   bold_rows <- if ("bold" %in% compute) {
-    setdiff(tab_bold_rows(anchors), which(!row_kind_graded(tab_row_roles(tab))))
+    graded[tab_bold_rows(purrr::map(anchors, ~ .x[graded]))]
   } else integer(0)
   bold_cols <- if ("bold" %in% compute && length(ref_alltot_list) > 0) {
     names(which(purrr::map_lgl(ref_alltot_list, all)))
@@ -1018,7 +1022,8 @@ tab_export_prep <- function(tabs,
                             var_names     = "both",
                             list_method   = FALSE,
                             lang          = NULL,
-                            what          = NULL) {
+                            what          = NULL,
+                            test_rows     = TRUE) {
   backend   <- match.arg(backend)
   var_names <- match.arg(var_names[1], c("both", "rows", "cols", "none"))
   if (is.null(what)) what <- paste0("tab_", backend, "()")
@@ -1059,9 +1064,12 @@ tab_export_prep <- function(tabs,
   # that flips into an `n` ROW (matching a native pct="col" table) instead of a folded "100% (n=849)"
   # cell.
   mat_backend <- if (identical(backend, "xl") || isTRUE(transpose)) "xl" else "text"
-  resolved <- purrr::map(resolved, tab_materialize_extras, backend = mat_backend, medium = backend,
-                         pvalue = TRUE,
-                         transposed = isTRUE(transpose))
+  # `test_rows = FALSE`: a crosstab's chi2 rows stay out of the grid (tab_md() says them in its
+  # `Note:` line instead); a regression's fit block is part of the table and always stays.
+  resolved <- purrr::map(resolved, function(t)
+    tab_materialize_extras(t, backend = mat_backend, medium = backend,
+                           pvalue = isTRUE(test_rows) || tab_is_reg(t),
+                           transposed = isTRUE(transpose)))
 
   tables <- purrr::map(
     resolved,

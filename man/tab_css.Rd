@@ -6,7 +6,7 @@
 \usage{
 tab_css(
   theme = NULL,
-  format = c("html", "md"),
+  format = c("html", "md", "cells"),
   style_tag = TRUE,
   file = NULL,
   print_rules = NULL,
@@ -26,7 +26,11 @@ directions), which is also what lets \code{\link[=tab_html]{tab_html()}}'s own V
 \code{"html"} (the default) is the full stylesheet \code{\link[=tab_html]{tab_html()}} needs: the colour classes \strong{and}
 the table's own look (font, background, border colours, the greys). \code{"md"} emits the colour
 classes only, which is what \code{\link[=tab_md]{tab_md()}} wants --- bare selectors you can map in your own editor's
-or publisher's CSS.}
+or publisher's CSS. \code{"cells"} is the cell classes alone (\code{.p1}--\code{.p4}, \code{.m1}--\code{.m4}, \code{.o1}--\code{.o4},
+\code{.u1}--\code{.u4}, \code{.g1}, \code{.g2}), with no \code{.tabxplor-tab} selector at all: for a host that styles
+its tables itself, such as a slide format reading \code{tab_md(target = "slides")}. It prints no
+\verb{@media print} block unless \code{print_rules} asks for one, so a PDF printed from the slides keeps
+its colours.}
 
 \item{style_tag}{Wrap the CSS in a \verb{<style>} tag (default \code{TRUE}).}
 
@@ -131,6 +135,7 @@ ladder is css and nothing else --- name it there, \code{tab_css(theme = "print_e
 \examples{
 cat(tab_css(theme = "auto"))
 cat(tab_css(format = "md", style_tag = FALSE))  # the markdown flavour
+cat(tab_css(theme = "auto", format = "cells", style_tag = FALSE))  # cell classes only
 }
 \seealso{
 \code{\link[=tab_html]{tab_html()}}, \code{\link[=tab_md]{tab_md()}}, \code{\link[=set_color_palette]{set_color_palette()}}, \code{\link[=set_color_breaks]{set_color_breaks()}}

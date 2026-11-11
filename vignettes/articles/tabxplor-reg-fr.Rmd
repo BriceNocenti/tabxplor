@@ -472,7 +472,7 @@ générée depuis la même source.
 Quand la variable à expliquer est un facteur à deux modalités, ici « married » contre « not married », `tab_reg()` choisit une famille **binomiale** pour estimer une régression logistique, et rapporte des **rapports de cotes** (la modalité de référence de chaque prédicteur affiche la valeur neutre `1`).
 
 - Comme dans tout modèle de régression, l'effet d'une modalité de prédicteur sur la variable à expliquer se lit « les autres prédicteurs choisis étant égaux ».
-- Les couleurs se lisent comme dans n'importe quel tableau `tabxplor` : un rapport de cotes supérieur à 1 (bleu) signifie *plus de chances d'être marié·e* que la modalité de référence, inférieur à 1 (rouge) signifie *moins de chances* ; étoiles et couleurs signalent toutes deux la significativité.
+- Les couleurs se lisent comme dans n'importe quel tableau `tabxplor` : un rapport de cotes supérieur à 1 (bleu) signifie *plus de chances d'être marié·e plutôt que non* que la modalité de référence, inférieur à 1 (rouge) *moins de chances* ; étoiles et couleurs signalent toutes deux la significativité.
 
 ```{r}
 tab_reg(gss_simple, "married", c("race", "age", "rincome", "relig"))
@@ -539,8 +539,12 @@ religion, être noir est associé à un taux de mariage inférieur de **19,8 poi
 colonne brute `Obs_RD` placée à côté est la simple différence observée de pourcentages, `-21.2` — très
 proche, donc très peu de cet écart s'explique par l'âge, le revenu ou la religion. Les **pourcentages
 ajustés**, entre parenthèses, le disent dans l'autre sens : les répondants noirs se marient à `30.9%`
-dans l'échantillon, et standardiser leur revenu, leur âge et leur religion à la structure de la
-population ne déplace cela qu'à `31.5%`, contre `51.3%` si tout le monde était blanc.
+dans l'échantillon ; s'ils avaient exactement la composition de tout l'échantillon en revenu, âge et
+religion, on estime qu'ils se marieraient à `31.5%`, contre `51.3%` pour les répondants blancs à
+composition identique.
+(Lu dans l'autre sens : tout l'échantillon compté comme si tout le monde était noir, puis comme si
+tout le monde était blanc. La lecture complète est dans
+[Interpréter un modèle de régression](tabxplor-reading-a-regression-fr.html).)
 
 #### « Combien de fois plus souvent ? » : `measure = "ratio"`
 
@@ -557,7 +561,7 @@ tab_reg(gss_simple, "married", c("race", "age", "rincome", "relig"),
 ```
 
 `Model_mRR` se lit simplement : des répondants noirs et blancs semblables en revenu, âge et religion
-ont environ **1,6 fois moins de chances** d'être mariés. La case est cohérente par construction : la
+sont environ **1,6 fois moins souvent** mariés. La case est cohérente par construction : la
 probabilité de référence divisée par le risque relatif donne celle de la modalité
 (`51% ÷ 1.6 ≈ 32%`), contrepartie multiplicative de l'identité additive ci-dessus.
 
@@ -695,7 +699,7 @@ tab_reg(tea, "tea_where", c("sex", "SPC", "Sport"),
         family = "binomial", trials = length(tea_where_vars))
 ```
 
-Chaque rapport de cotes se lit désormais *pour un lieu quelconque* : `1/1.44` pour les hommes signifie que, pour chacun des six lieux, les hommes ont environ 1,44 fois moins de chances que les femmes d'y boire du thé. Le modèle traite les six items comme des tirages interchangeables, si bien qu'un seul rapport de cotes les couvre tous — c'est précisément l'hypothèse à garder en tête avant de s'en servir.
+Chaque rapport de cotes se lit désormais *pour un lieu quelconque* : `1/1.44` pour les hommes signifie que, pour chacun des six lieux, les hommes ont environ 1,44 fois moins de chances que les femmes d'y boire du thé *plutôt que non*. Le modèle traite les six items comme des tirages interchangeables, si bien qu'un seul rapport de cotes les couvre tous — c'est précisément l'hypothèse à garder en tête avant de s'en servir.
 
 Les modèles binomiaux groupés, comme ceux de Poisson, rapportent un contrôle de **dispersion** de Pearson dans le bas de tableau, qui signale les comptages surdispersés.
 

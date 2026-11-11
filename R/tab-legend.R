@@ -33,7 +33,8 @@
 #                                           policy / shade names / reg effect word.
 #   legend_tokens_terse / _prose            a TOKEN stream (plain-text | coloured-break tokens);
 #                                           `terse` = compact (console), `prose` = full sentences
-#                                           (exports), translated via gettext (domain "R-tabxplor").
+#                                           (exports), `chips` = tab_md()'s short `Colours:` line;
+#                                           translated via gettext (domain "R-tabxplor").
 #   legend_render_line(tokens, medium)      console ansi (cli) / html text_spec / md pandoc span /
 #                                           excel fmt_txt runs / plain.
 # The break-word colours come from the engine's per-side slots (over 1:4, under 5:8) indexed into the
@@ -1154,8 +1155,7 @@ legend_specs <- function(x, theme = "light") {
 # Style-local (terse vs prose may fold differently); groups keep first-occurrence order.
 legend_group_by_body <- function(specs, style, lang) {
   body_of <- function(s) {
-    toks <- if (identical(style, "prose")) legend_tokens_prose(s, lang, FALSE)
-            else                           legend_tokens_terse(s, lang, FALSE)
+    toks <- legend_tokens_by_style(s, style, lang, FALSE)
     paste0(vapply(toks, function(tk) tk$t, character(1)), collapse = "")
   }
   bodies <- vapply(specs, body_of, character(1))
@@ -1226,10 +1226,51 @@ legend_streams <- function(x, style, lang, theme = "light") {
             gettextf("%s; matching %s interval on the observed column", spec$method_phrase, cf)
           else gettextf("%s; %s closed form", spec$method_phrase, cf)
       }
-      if (identical(style, "prose")) legend_tokens_prose(spec, lg, show_this)
-      else                           legend_tokens_terse(spec, lg, show_this)
+      legend_tokens_by_style(spec, style, lg, show_this)
     })
   })
+}
+
+# the ONE dispatch from a style name to its assembler, shared by the streams and the grouping key.
+legend_tokens_by_style <- function(spec, style, lang, show_names) {
+  switch(style,
+         prose = legend_tokens_prose(spec, lang, show_names),
+         chips = legend_tokens_chips(spec, lang, show_names),
+         legend_tokens_terse(spec, lang, show_names))
+}
+
+# THE SHORT LEGEND (`style = "chips"`): the body of tab_md()'s `Colours:` line. The measure and its
+# reference in words, then the break-words themselves -- the over side, `;`, the under side -- and the
+# unit once at the end: "percentage points difference from the Total row, +5 +10 ; -5 -10 points".
+# DESIGN: no policy sentence and no interval name -- that is the prose legend's job; a slide reader
+# needs the scale, and the chips ARE the scale.
+legend_tokens_chips <- function(spec, lang, show_names) {
+  colon <- if (identical(lang, "fr")) " : " else ": "
+  semi  <- if (identical(lang, "fr")) " ; " else "; "
+  channel <- function(plan, is_bg) {
+    if (is.null(plan)) return(NULL)
+    cf <- if (is_bg) spec$bg else spec$txt
+    if (legend_gap_baseline(plan, spec$no_obs))
+      return(list(.lg_tok(legend_gap_baseline_word(plan, spec))))
+    w <- if (is.na(spec$eff_word)) cf$word_long else spec$eff_word
+    if (isTRUE(cf$has_ref_lead))
+      w <- paste(w, gettextf("from %s", if (!is.na(cf$ref_lead)) cf$ref_lead else spec$ref_phrase))
+    if (is_bg) w <- gettextf("Background colour, %s", w)
+    bt    <- legend_break_tokens(plan, spec$is_pct, if (is_bg) "bg" else "text", lang,
+                                 spec$theme %||% "light")
+    sides <- Filter(length, list(bt$over, bt$under))
+    if (!length(sides)) return(NULL)
+    body <- list()
+    for (k in seq_along(sides))
+      body <- c(body, if (k > 1L) list(.lg_tok(semi)), legend_join(sides[[k]], " "))
+    c(list(.lg_tok(paste0(w, ", "))), body, list(.lg_tok(cf$unit)))
+  }
+  parts <- Filter(Negate(is.null), list(channel(spec$plan_txt, FALSE), channel(spec$plan_bg, TRUE)))
+  if (!length(parts)) return(list())
+  toks <- if (show_names) list(.lg_tok(legend_name_list(spec$col_names), esc = TRUE),
+                               .lg_tok(colon)) else list()
+  for (k in seq_along(parts)) toks <- c(toks, if (k > 1L) list(.lg_tok(semi)), parts[[k]])
+  toks
 }
 
 # fmt_point_palette() -- the 8 slot colours to paint a MARK with (a plotted point, a row band), not a

@@ -52,7 +52,18 @@ legend_export_style <- function() {
 new_footer_ctx <- function(x, style = "prose", lang = NULL, theme = "light",
                            subtext = character(0), legend = TRUE) {
   list(style = style, lang = legend_resolve_lang(lang), theme = theme,
-       subtext = subtext, legend = legend)
+       subtext = footer_lines(subtext), legend = legend)
+}
+
+# ONE LINE PER ELEMENT, whatever the writer typed: a text box (jamovi's, a Windows one with `\r\n`)
+# hands over one string holding its line breaks, where `subtext` means one line per element. Split
+# here, at render, so every medium and the template reader see the same lines; blank lines go.
+#' @keywords internal
+#' @noRd
+footer_lines <- function(subtext) {
+  s <- unlist(strsplit(as.character(subtext %||% character(0)), "\r?\n", perl = TRUE),
+              use.names = FALSE)
+  s[!is.na(s) & nzchar(trimws(s))]
 }
 
 # ---- the builders: (x, ctx) -> a LIST of token streams (0, 1 or several lines) ---------------------
@@ -103,7 +114,7 @@ fb_user <- function(x, ctx, args = character(0))
 #' @noRd
 footer_label_split <- function(line) {
   m <- regmatches(line, regexec(
-    "^(\\s*)(\\p{L}[\\p{L}'\u2019. -]{0,29}?)([ \u00a0\u202f]?:(?:\\s.*|$))", line, perl = TRUE))[[1L]]
+    "(?s)^(\\s*)(\\p{L}[\\p{L}'\u2019. -]{0,29}?)([ \u00a0\u202f]?:(?:\\s.*|$))", line, perl = TRUE))[[1L]]
   if (!length(m) || lengths(strsplit(trimws(m[[3L]]), "\\s+")) > 4L) return(NULL)
   c(paste0(m[[2L]], m[[3L]]), m[[4L]])
 }
@@ -347,6 +358,7 @@ footer_default_rows <- function(x = NULL) {
 #' @keywords internal
 #' @noRd
 footer_claims_layout <- function(subtext) {
+  subtext <- footer_lines(subtext)
   cand <- grepl(paste0("^", FOOTER_TOKEN_RE, "$"), trimws(subtext), perl = TRUE)
   for (i in which(cand)) if (!is.null(footer_block_of(subtext[[i]]))) return(TRUE)
   FALSE
@@ -358,7 +370,7 @@ footer_claims_layout <- function(subtext) {
 #' @keywords internal
 #' @noRd
 footer_plan <- function(subtext = character(0)) {
-  subtext <- Filter(nzchar, as.character(subtext))
+  subtext <- footer_lines(subtext)
   blocks  <- lapply(subtext, footer_block_of)
   if (!any(vapply(blocks, Negate(is.null), logical(1)))) {                       # APPEND mode
     return(lapply(footer_default_rows(),

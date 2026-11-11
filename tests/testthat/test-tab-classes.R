@@ -567,8 +567,8 @@ testthat::test_that("a footer table renders beside its host in every medium, and
   # ABOVE it, because the LAST thing printed is the R object you can go on to pipe (phase 7).
   txt  <- cli::ansi_strip(print(main, get_text = TRUE))
   testthat::expect_identical(sum(grepl("A tabxplor tab", txt)), 1L)
-  testthat::expect_true(any(grepl("^\\|:-", txt)))
-  testthat::expect_lt(which(grepl("^\\|:-", txt))[[1]], which(grepl("A tabxplor tab", txt))[[1]])
+  testthat::expect_true(any(grepl("^\\|[-:]-", txt)))
+  testthat::expect_lt(which(grepl("^\\|[-:]-", txt))[[1]], which(grepl("A tabxplor tab", txt))[[1]])
 
   # markdown: a second pipe table, carrying its caption line, BELOW the host
   md <- tab_md(main, css = FALSE, print = FALSE)
@@ -605,7 +605,7 @@ testthat::test_that("a footer table's own footer tables are never rendered", {
     lengths(regmatches(tab_html(main), gregexpr("<table", tab_html(main), fixed = TRUE))), 2L)
   txt <- cli::ansi_strip(print(main, get_text = TRUE))
   testthat::expect_identical(sum(grepl("A tabxplor tab", txt)), 1L)
-  testthat::expect_identical(sum(grepl("^\\|:-", txt)), 1L)   # ONE pipe table, not two
+  testthat::expect_identical(sum(grepl("^\\|[-:]-", txt)), 1L)   # ONE pipe table, not two
 })
 
 
@@ -617,7 +617,7 @@ testthat::test_that("a subordinate table prints as a pipe table, not a second pi
                           list("Base" = tab(fx_gss(), race)))
   txt <- print(main, get_text = TRUE)
   testthat::expect_true(any(grepl("A tabxplor tab", txt)))        # the host, still pillar
-  testthat::expect_true(any(grepl("^\\|:-", cli::ansi_strip(txt))))  # the note, a pipe table
+  testthat::expect_true(any(grepl("^\\|[-:]-", cli::ansi_strip(txt))))  # the note, a pipe table
   testthat::expect_identical(sum(grepl("A tabxplor tab", txt)), 1L)
 })
 
@@ -627,7 +627,7 @@ testthat::test_that("tab_pipe() is tab_md() with three arguments fixed", {
   p <- tab_pipe(t)
   testthat::expect_type(p, "character")
   testthat::expect_gt(length(p), 3L)
-  testthat::expect_true(any(grepl("<row%>", p, fixed = TRUE)))    # the unit line is kept
+  testthat::expect_true(any(grepl("*marital*", p, fixed = TRUE)))  # the names line is kept
   testthat::expect_false(any(grepl("]{.", p, fixed = TRUE)))      # no colour span
   testthat::expect_false(any(grepl("<style>", p, fixed = TRUE)))  # no stylesheet
   testthat::expect_false(any(grepl("difference (Total)", p, fixed = TRUE)))  # no footer
@@ -749,7 +749,7 @@ testthat::test_that("a bare table auto-prints in the medium the option names", {
 
   withr::with_options(list(tabxplor.print = "md"), {
     txt <- print(t, get_text = TRUE)
-    testthat::expect_true(any(grepl("^\\|:-", txt)))          # a pipe-table delimiter row
+    testthat::expect_true(any(grepl("^\\|[-:]-", txt)))          # a pipe-table delimiter row
     testthat::expect_true(any(grepl("]{.p", txt, fixed = TRUE)))  # the colour spans
     # print() returns the TABLE, not the render: `print()` gives back its argument
     r <- testthat::expect_invisible(print(t))
@@ -763,7 +763,7 @@ testthat::test_that("a bare table auto-prints in the medium the option names", {
   withr::with_options(list(tabxplor.print = "console"), {
     txt <- print(t, get_text = TRUE)
     testthat::expect_false(any(grepl("<table", txt, fixed = TRUE)))
-    testthat::expect_false(any(grepl("^\\|:-", txt)))
+    testthat::expect_false(any(grepl("^\\|[-:]-", txt)))
   })
 })
 
@@ -789,7 +789,7 @@ testthat::test_that("knit_print() follows the option on all three classes", {
     withr::with_options(list(tabxplor.print = "md"), {
       out <- knitr::knit_print(objs[[nm]])
       testthat::expect_s3_class(out, "knit_asis")
-      testthat::expect_true(grepl("|:-", out, fixed = TRUE))
+      testthat::expect_true(grepl("|--", out, fixed = TRUE))
       testthat::expect_false(grepl("<table", out, fixed = TRUE))
     })
     withr::with_options(list(tabxplor.print = "console"), {

@@ -343,7 +343,7 @@ And the sentence, at last:
 
 > Of the people arrested for possession in Toronto, **86 % of white arrestees were released and 74 % of black arrestees** — odds about 2.1 times lower. Among people **alike in sex, employment, citizenship and prior police record**, the gap narrows but does not close: odds about **1.5 times lower**, or **84 % against 79 %** in adjusted percentages.
 
-Note what the adjusted percentages let you say that the odds ratio does not. `1/1.48` is an abstract number; *84 % against 79 %* is a statement about people: *what the percentages would be if people were really alike on all other chosen predictors*.
+Note what the adjusted percentages let you say that the odds ratio does not. `1/1.48` is an abstract number; *84 % against 79 %* is a statement about people: *what the percentages would be if both groups had the same composition on all the other chosen predictors* (more on that below).
 
 **And what is the "Model fit" block sitting below every table?** It is, quite literally, the model's own report card:
 
@@ -504,9 +504,13 @@ The marginal difference (the `m` in the header) is also the easiest of all to re
 
 **The adjusted percentages themselves** are the far end of the round trip, and you do not have to ask for them: every default `display` already prints them in brackets beside the estimate.
 
-> Keeping the actual distribution of sex, employment, citizenship and record as it is, if everyone in the file had been white, an estimated **84 %** would have been released; if everyone had been black, only **79 %**.
+An **adjusted percentage** is the model's estimate of what the percentage of the level you are reading would be with everything else held constant — that is, **if the people in that row had exactly the same composition as the whole sample on the other chosen predictors**: the same mix on each of them, and in every combination.
 
-That last sentence is worth dwelling on, because it is what an adjusted percentage *is*. It is not the percentage for some average person. It is the whole sample, counted twice: once as if everybody were in one group, once as if everybody were in the other, with everything else left as it actually is. That is why it can be compared with the observed 86 % and 74 % on the same row — same people, different bookkeeping.
+> Had black arrestees matched the whole file in sex, employment, citizenship and police record, an estimated **79 %** of them would have been released; white arrestees, matched the same way, **84 %**.
+
+Once two rows are matched to the same composition, the only thing left to tell them apart is the predictor you are reading: that is how the model isolates the effect of each chosen predictor. What gets wiped out is each group's actual composition, and the two groups did differ: black arrestees had more previous police records (2.1 on average, against 1.5 for white arrestees), and were less often employed or Canadian citizens. Match them to the whole file and their 74 % rises to 79 %; the observed percentage is simply the same group, left with its own composition. Being an estimate, the figure leans on the model where the data are thin: if a group is nearly absent from some combination, the model fills the gap by assuming the difference there is the same as elsewhere.
+
+The same number can also be read the other way round: leave everyone's sex, employment, citizenship and record exactly as they are, and count the whole file twice — once as if everybody were white (84 %), once as if everybody were black (79 %). Either way, it is not the percentage of some average person: nobody in the file is 91 % male.
 
 <!-- You can also promote them to the cell value with `display = "base"`, coloured here by the marginal
 difference in percentage points:

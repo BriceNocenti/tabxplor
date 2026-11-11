@@ -204,9 +204,11 @@ read the interval).}
 
 \item{ref}{The reference every effect is measured \strong{from} --- one argument, one meaning per kind
 of predictor.
-For a \strong{factor} it is the level the others are compared against (a level name, or \code{"first"}
-(default) / \code{"last"}); for a \strong{continuous} predictor the value it is \strong{anchored} at (a number,
-or \code{"mean"} (default), \code{"median"}, \code{"min"}, \code{"max"}).
+For a \strong{factor} it is the level the others are compared against (a level name, its rank ---
+\code{ref = c(race = 2)} is the second level, in \code{levels()} order --- or \code{"first"} (default) /
+\code{"last"}; a level literally named \code{"2"} wins over the rank); for a \strong{continuous} predictor the
+value it is \strong{anchored} at (a number, or \code{"mean"} (default), \code{"median"}, \code{"min"}, \code{"max"}).
+A bare, unnamed number is always an anchor: a rank is given per factor, by name.
 
 Anchoring a continuous predictor \strong{does not change its own effect} --- a slope is the same
 wherever you start reading it from --- but it does move the \strong{Constant} row; its own row says
