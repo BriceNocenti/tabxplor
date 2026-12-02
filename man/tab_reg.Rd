@@ -317,7 +317,8 @@ that outcome's magnitude, so a six-figure salary prints no decimals and a rate p
 \verb{digits =} always raises it back.}
 
 \item{cleannames}{Logical. If \code{TRUE}, strips numeric prefixes from factor levels for display.
-Uses \code{getOption("tabxplor.cleannames")} when \code{NULL}.}
+Uses \code{getOption("tabxplor.cleannames")} when \code{NULL}. A number followed by a dash is always a
+code: write a range with a word (\code{"18 to 44"}), not a dash (\code{"18-44"} shows \code{"44"}).}
 
 \item{subtext}{Optional character. A note shown below the table.}
 

@@ -1700,7 +1700,7 @@ msgstr "Note"
 
 #: tab_md.R
 msgid "Colours"
-msgstr "Couleurs"
+msgstr "Repères de couleur"
 
 #: tab_md.R
 msgid "row percentages"

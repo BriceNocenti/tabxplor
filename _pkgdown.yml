@@ -99,6 +99,7 @@ reference:
   - tab_xl
   - tab_pipe
   - tab_css
+  - tab_plot_vars
 
 - title: What is written under a table
   desc: >

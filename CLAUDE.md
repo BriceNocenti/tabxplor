@@ -609,6 +609,10 @@ Demandé par le M2S1 de `formations_stat`, qui enseigne `ref =` par le rang de l
 
 **Ce que cela ferme, en aval** : le tableau « Lire un message d'erreur » de `cours/M1S1/M1S1_aide-memoire.qmd` et l'exercice `#exr-messages-erreur` de `cours/M1S1/M1S1_02.qmd` (formations_stat) se réécrivent sur les nouveaux messages, et l'erreur silencieuse du `c()` oublié devient un avertissement qu'on lit — une fois la bibliothèque de la salle informatique mise à jour.
 
+#### v2.0.2 — Phase 10 — les couleurs des graphiques en propriétés CSS, `tab_plot_vars()` **DONE**
+
+Pour les figures SVG de txtheme qui suivent le mode de la page. `tab_css(theme = "auto")` (html et cells, pas md) déclare `--tabxplor-p1`…`p4`, `m1`…`m4`, `o1`…`o4`, `u1`…`u4` (rampes des canaux texte et fond de `fmt_point_palette()`) et `--tabxplor-plot-{text,grey,grey2,bg,subtle,accent,point}` (`tx_plot_colors()`), clair sous `:root` et les crochets clairs, sombre sous le média et les crochets sombres ; `tab_plot_vars(theme)` exporte la carte hex clair en majuscules → propriété, issue de la même table (`tx_plot_var_table()`, `R/tab-css.R`) ; deux propriétés au même hex clair mais au sombre différent : erreur. `test-plot-vars.R` : chaque couleur peinte en SVG par `forest_plot()` et `reg_check_plots()` (clair) est dans la carte. Suite : 5 298 réussis, 0 échec. Les deux articles français (`vignettes/articles/*-fr.Rmd`, pkgdown seul) appellent `txtheme::tx_knitr_figures(theme = FALSE)` si txtheme est là : leurs graphiques sortent en SVG, que `txtheme-figures.js` met dans la page, où ils suivent l'interrupteur ; les vignettes anglaises, qui partent sur le CRAN, ne nomment pas txtheme (absent du CRAN : une note à `R CMD check`).
+
 #### v2.0.2 — Phase 6 — une note `subtext` de plusieurs lignes perd tout sauf la première **DONE**
 
 Fait avec la Phase 8 (2026-11-10). `footer_lines()` (`R/tab-footer.R`) découpe chaque élément de `subtext` sur `\r?\n` à l'entrée du pied (`new_footer_ctx()`, `footer_plan()`, `footer_claims_layout()`), lignes vides retirées : html, md, console et Excel voient les mêmes lignes, chacune avec son libellé en gras, et un `<legend>` seul sur sa ligne d'une chaîne à `\n` réclame toujours la mise en page. `footer_label_split()` est en `(?s)` et ne tronque plus rien. L'objet garde la chaîne telle quelle (`get_subtext()`). Test : `test-tab-md.R` (« a multi-line subtext keeps every line »).
@@ -628,6 +632,35 @@ Contrat : `mdbooks/dev/presentation/tableaux.md` § 6-9 (lu par le filtre `table
 - `dev/dialect_fixture.R` écrit les cinq tableaux de référence (gss_cat 2014, `target = "slides"`, français) pour les tests de txtheme : `Rscript dev/dialect_fixture.R <sortie.md>` depuis la racine du paquet.
 
 Vérifié : suite livrée **5 112 réussis, 0 échec, 3 sautés** ; `_snaps/golden.md` relu puis accepté ; les cinq formes lues comme `Table` par le Pandoc 3.10 de Quarto (test). Non relancé : `dev/tests/testthat/test-tab-md-sweep.R`, écrit pour l'ancien format (`:-`, ligne d'unité, U+00A0), à réécrire à la prochaine passe de la seconde suite.
+
+#### v2.0.2 — Phase 9 — `tab_md()` : « Total » gardé, champs alignés, cases grises, étalements **DONE**
+
+D'après la revue de la planche des tableaux par l'utilisateur (2026-11-11 ; mdbooks `dev/presentation/tableaux.md` § 0, 6.4, 6.5, 6.11, 7).
+
+- **« Total » gardé** : `md_total_word()` a disparu. Chaque total garde l'étiquette de la construction (« Total », « Total 2000 », « Total Ensemble » d'une `tab_vars`, ou `tabxplor.total_names`). Le total général d'une `tab_vars` n'est plus vidé. La légende dit « la ligne Total ». Avant, trois lignes `**Ensemble**` identiques sortaient d'une `tab_vars`.
+- **Champs alignés** (`md_cell_tokens()`, `md_split_asides()`, `md_align_tokens()`, qui remplacent `md_cell_text()`) : une case devient ses jetons (apartés avant, primaire et balises de span, apartés après). Chaque rang de jeton est aligné à droite à la largeur de la colonne, les balises d'un span comptant comme des espaces dans une case sans span. Le remplissage va entre les champs, plus dans les parenthèses. En chasse fixe : `100 %   (262)` sur `100 % (1 890)`, intervalles et régressions (`(4,0) [+1,0]{.p2}`) compris.
+- **Cases grises** : dans une colonne colorée, une case ni colorée ni ancre (`a$anchor`, la règle de `tab_html()`) s'écrit `[22 %]{.g1}` ; pas de `.g2`. Le tiret d'une valeur manquante passe par les jetons (`dash_rows`), aligné sur les chiffres.
+- **Étalements** (`md_spread_levels()`) : après un `spread_vars`, les blocs sont recoupés par niveau. Pas d'espaceur entre les sous-populations d'un même niveau, un avant la sous-population totale (`total_names["tab"]`, en gras). La ligne des noms est écrite dès que plusieurs niveaux sont gardés (`md_slides_var_names()`). `n = "no"` retire le bloc d'effectifs ; pas d'option `n_min` (décision de l'utilisateur : `filter()` avant `tab()`).
+- **Seconde suite** : `dev/tests/testthat/test-tab-md-sweep.R` remis au dialecte (blancs au lieu de tirets, étiquettes de `tab_vars`, aucune espace de chiffre, toutes les lignes d'un tableau d'une même largeur) ; `test-tab-md.R` +3 (alignement, gris, étalement).
+- **`dev/dialect_fixture.R`** écrit aussi un étalement et une régression, dans `~/github/txtheme/tests/testthat/fixtures/dialecte.md`, que `test-tableaux.R` de txtheme lit.
+
+- **La ligne de couleurs s'appelle « Repères de couleur »** en français (`msgstr` de « Colours », `.mo` recompilé ; demande de l'utilisateur) ; l'anglais garde `Colours`.
+- **Sur une diapo, pas de titre automatique de régression** : `target = "slides"` n'écrit que la légende donnée (`caption =`, ou celle de la table), jamais `reg_title`, qui doublait le titre de la diapo ; la page garde son titre.
+
+Vérifié : suite livrée **5 146 réussis, 0 échec, 3 sautés** ; `_snaps/golden.md` relu (seuls l'espacement, `{.g1}` et les étiquettes « Total … » changent) puis accepté ; seconde suite `tab-md-sweep` **85 réussis**. `test-tab-md.R` +1 (la légende d'une régression).
+
+Après une troisième relecture (même jour) :
+
+- **Les étoiles sortent du span** : `[+1,0]{.p2}***`, sans couleur et sans échappement (elles disent la certitude, la couleur dit l'écart). Seules les marques d'une palette de publication restent dans le span (`mark_nchar`). Un jeton `S`, aligné à gauche juste après le span, les fait commencer sur une même colonne. Pandoc (`markdown`, `commonmark_x`, `gfm`) et markdown-it les lisent comme du texte : une suite d'étoiles collée à un nombre et suivie d'une espace ou de la fin de la case ne peut que fermer une emphase, et aucune case n'en ouvre (test sur sept formes, régression comprise). La clé des étoiles du pied reste échappée.
+- **Les étoiles par défaut dans les deux cibles** (`stars = NULL` → `TRUE`) : il n'y en a que là où le tableau en porte, une régression.
+- **Plus de nettoyage propre aux diapos** (`md_cleannames()` supprimé) : les intitulés suivent `tabxplor.cleannames`, comme partout (décision de l'utilisateur ; le skill `presentation` l'enseigne).
+- **La div `.tabxplor-tab` garde une ligne vide dans chaque clôture** (markdownlint MD058).
+
+Vérifié : suite livrée **5 186 réussis, 0 échec, 3 sautés** ; `_snaps/golden.md` relu (seules les étoiles nues et alignées, et les lignes vides de la div, changent) puis accepté ; `tab-md-sweep` **85 réussis**. Tests : `test-tab-md.R` (étoiles hors du span et lues comme du texte par trois lecteurs, lignes vides de la div).
+
+#### v2.0.2 — Phase 11 — `cleannames` : un nombre suivi d'un tiret reste un code **DONE**
+
+La Phase 9 avait fait lire ensemble les intitulés d'une variable (`clean_level_names()`) pour qu'une plage « 18-44 ans » garde son « 18- » : un tiret suivi d'un chiffre n'était un code que si un intitulé de la variable le prouvait. Les variables numérotées dont **tous** les intitulés ont un chiffre après le tiret gardaient alors leur code : « 1-0 à 14 ans » … « 7-80 ans ou plus » (`rp_numeroter()` de formations_stat), « 1-1 personne », « 1-2012 », « 3-65 ans et + » à rebours. Mesuré sur les 137 bases de `data_mf` et de formations_stat (11 644 jeux d'intitulés) : 96 variables touchées, l'ancienne règle juste sur les 96, et aucune plage écrite avec un tiret. Décision de l'utilisateur : retour à `cleannames_condition()` seul (`git apply -R` des quatre fichiers), et une plage s'écrit avec un mot (« 18 à 44 ans »), règle dite dans `?tab`, `?tab_reg`, NEWS et le `# DESIGN:` de `cleannames_condition()`, et appliquée à la source dans `data_mf`. Test : `test-utils.R` (codes réels nettoyés, « 18 à 44 ans » gardé, « 18-44 ans » → « 44 ans » verrouillé, un prédicteur de `tab_reg()`). Vérifié : suite livrée **5 298 réussis, 0 échec, 3 sautés**, goldens inchangés.
 
 #### v2.0.2 — Phase 7 — `outcome_level` par son rang, et trois défauts relevés par formations_stat (M2S1, séance 2, V2) (TODO)
 
@@ -654,6 +687,9 @@ Jamovi UX
 - l’UX fusionner et réordonner n’est pas user-friendly, car réordonner supprime les fusions dès qu’on bouge les lignes. Il n’est pas intuitif de comprendre qu’il faut fcocher la case d’une modalité pour fusionner avec celle d’avant. J’ai aussi noté plusieurs cas où le nom donné à une modalité fusionnée disparaissait, quand on ne faisant que décliquer et recliquer une case. Il faudrait que, dès qu’une fusion est faite, des bordures indiquent visuellement le périmètre de la nouvelle catégorie ; que les cases soient alignées verticalement au milieu pour signaler ce qu’on fusionne ; et que la sélection se fasse sur les nouvelles modalités et pas les anciennes, donc que les flèche bougent tout le bloc une ois la fusion faite. De manière plus générale, à repenser complètement pour la lisibilité et la practicité.
 - pouvoir garder les valeurs manquantes **et renommer** la ligne ou la colonne `NA` dans le tableau « Choisir les catégories de référence, fusionner/trier… ». Aujourd'hui `NA` n'y figure pas (ce n'est pas une modalité pour Jamovi), et une case de nom n'existe que pour une fusion de deux modalités ou plus. En attendant, la L3 de `formations_stat` (séance 3) renomme la ligne dans Excel, après l'export.
 
+
+Infobulle (`tab-tooltip.R`)
+- **Le pourcentage cumulé pour une variable `ordered`** (demande de formations_stat, L3 séance 7, 1er décembre 2026) : dans l'infobulle d'une case dont la variable qui porte les 100 % est ordonnée (une ordinale en colonne en `pct = "row"`, une structure en `pct = "col"`), deux lignes de plus, le cumul jusqu'à cette modalité et depuis elle (`cum: ≤ 42% ; ≥ 71%`), pour la case et pour la référence. Rédiger en regroupant les catégories extrêmes, là où l'écart se voit le mieux, se fait aujourd'hui de tête : « au moins un bac+2 : 42 % à Talant contre 28 % en banlieue populaire » dit plus fort que la seule catégorie extrême. Seules des modalités qui partagent le même 100 % s'additionnent : jamais entre lignes d'un tableau en pourcentages en ligne.
 
 `tab_reg()`
 - `ref = c(AGE_5 = -1)`, ou peut-être `ref = c(AGE_5 = "rev")`, pour inverser l’ordre des modalités (typiquement, d’une ordinale ; ou d’une binaire).

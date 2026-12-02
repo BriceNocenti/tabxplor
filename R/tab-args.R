@@ -400,7 +400,9 @@ TAB_ARGS <- list(
     option = "cleannames",
     doc = c("Set to \\code{TRUE} to clean level names, by removing prefix numbers like \"1-\" and",
             "text in parentheses. \\code{NULL} (default) reads",
-            "\\code{options(tabxplor.cleannames)} --- \\code{FALSE}.")),
+            "\\code{options(tabxplor.cleannames)} --- \\code{FALSE}. A number followed by a dash is",
+            "always a code: write a range with a word (\\code{\"18 to 44\"}), not a dash",
+            "(\\code{\"18-44\"} shows \\code{\"44\"}).")),
   other_if_less_than = list(
     producers = c("tab"),
     default = 0,

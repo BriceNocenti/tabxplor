@@ -113,7 +113,7 @@ testthat::test_that("the generated CSS is syntactically valid in every mode", {
     body <- trimws(gsub("@media (print|\\(prefers-color-scheme: dark\\)) \\{|^\\}$", "",
                         strsplit(css, "\n")[[1]]))
     body <- body[nzchar(body)]
-    testthat::expect_true(all(grepl("^[^{}]+\\{([-a-z]+:[^;{}]+;)+\\}$", body)), label = lab)
+    testthat::expect_true(all(grepl("^[^{}]+\\{([-a-z0-9]+:[^;{}]+;)+\\}$", body)), label = lab)
   }
 })
 

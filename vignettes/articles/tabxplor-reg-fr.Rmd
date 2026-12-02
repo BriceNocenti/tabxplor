@@ -12,6 +12,11 @@ output: rmarkdown::html_vignette
 # `message = TRUE` on the chunk that needs it.
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>",
                       message = FALSE, warning = FALSE)
+
+# Les graphiques (forest_plot(), reg_check_plots()) sont des SVG que txtheme, le theme du site, met
+# dans la page : ils suivent alors l'interrupteur clair/sombre, aux couleurs memes des tableaux.
+# Sans txtheme, des PNG ordinaires.
+if (requireNamespace("txtheme", quietly = TRUE)) txtheme::tx_knitr_figures(theme = FALSE)
 ```
 
 ```{r setup}

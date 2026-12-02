@@ -213,9 +213,14 @@ testthat::test_that("the colour span stops at the primary token, and the aside s
   testthat::expect_match(md, "\\]\\{\\.[pm][0-9][^}]*\\}[ \u00a0]\\(")
   testthat::expect_false(grepl("\\[[^]]*\\([^)]*\\)[^]]*\\]\\{", md))  # no aside inside a span
 
-  # the stars ride INSIDE the span: they are the cell's own signal, not an aside
-  st <- tab_md(tab(gss, race, marital, pct = "row", color = "diff", stars = TRUE), print = FALSE)
-  testthat::expect_match(st, "[0-9]%(\\\\[*])+\\]\\{\\.[pm][0-9]")
+  # the stars FOLLOW the span, bare: they say how sure, the colour says how big
+  st <- tab_md(tab(gss, race, marital, pct = "row", color = "diff", stars = TRUE), print = FALSE,
+               css = FALSE)
+  cells <- grep("^[|]", strsplit(unclass(st), "\n")[[1]], value = TRUE)
+  testthat::expect_true(any(grepl("\\]\\{\\.[pm][0-9][^}]*\\}[*]+", cells)))
+  testthat::expect_false(any(grepl("[*]\\]\\{", cells)))                   # never inside a span
+  testthat::expect_false(any(grepl("\\\\[*]", cells)))                    # bare in the cells
+  testthat::expect_match(st, "\\\\[*]")                                  # escaped in the footer
 
   # the documented opt-out reaches md too
   withr::with_options(list(tabxplor.color_whole_cell = TRUE), {
@@ -425,8 +430,10 @@ testthat::test_that("a tab_var level names its group, each group keeps its refer
                              lang = "fr"))
   lab <- unname(vapply(ln[-(1:2)], function(l) md_cells(l)[[1]], character(1)))
   testthat::expect_identical(lab[nzchar(lab)], c("*2000*", "*2014*"))
-  testthat::expect_length(grep("| **Ensemble** |", ln, fixed = TRUE), 3L)
-  testthat::expect_false(any(grepl("Total 2000", ln, fixed = TRUE)))
+  # each total keeps the build's own label, whatever the language: the reader takes "Total ..."
+  ref <- unname(vapply(ln[-(1:2)], function(l) md_cells(l)[[2]], character(1)))
+  testthat::expect_identical(ref[grepl("**", ref, fixed = TRUE)],
+                             c("**Total 2000**", "**Total 2014**", "**Total Ensemble**"))
 })
 
 testthat::test_that("bold is on the reference LABELS only, never in a cell", {
@@ -435,8 +442,53 @@ testthat::test_that("bold is on the reference LABELS only, never in a cell", {
   ln <- md_pipe_lines(md)
   cells <- unlist(lapply(ln[-2], function(l) md_cells(l)[-1]))
   bold  <- cells[grepl("**", cells, fixed = TRUE)]
-  testthat::expect_identical(bold, "**Ensemble**")                         # the column header
-  testthat::expect_identical(md_cells(ln[[length(ln)]])[[1]], "**Ensemble**")
+  testthat::expect_identical(bold, "**Total**")                            # the column header
+  testthat::expect_identical(md_cells(ln[[length(ln)]])[[1]], "**Total**")
+})
+
+testthat::test_that("in a fixed-width font, a column's digits end together, and so do its counts", {
+  for (tg in c("page", "slides")) {
+    ln <- md_pipe_lines(tab_md(tabs_comp, target = tg, print = FALSE, css = FALSE, clipboard = FALSE,
+                               lang = "fr"))
+    body <- ln[-(1:2)]
+    body <- body[!vapply(body, md_is_blank, logical(1))]
+    raw <- lapply(body, function(l) strsplit(l, "(?<!\\\\)[|]", perl = TRUE)[[1]][-1])
+    for (j in 2:length(raw[[1]])) {
+      col <- vapply(raw, `[[`, character(1), j)
+      if (!any(grepl("%", col))) next
+      pct <- vapply(gregexpr("%", col), `[[`, integer(1), 1L)   # the primary's %
+      testthat::expect_length(unique(pct[pct > 0]), 1L)
+      cls <- regexpr(")", col, fixed = TRUE)                     # the count, right-aligned
+      testthat::expect_length(unique(cls[cls > 0]), 1L)
+    }
+  }
+})
+
+testthat::test_that("an ungraded cell of a coloured column is grey ({.g1}), never an anchor", {
+  ln <- md_pipe_lines(tab_md(tabs_col, target = "slides", print = FALSE, clipboard = FALSE,
+                             lang = "fr"))
+  body <- ln[-(1:2)]
+  testthat::expect_true(any(grepl("]{.g1}", body, fixed = TRUE)))
+  tot <- body[grepl("**Total**", body, fixed = TRUE)]
+  testthat::expect_false(grepl("]{.", tot, fixed = TRUE))                  # the total row: anchors
+  plain <- md_pipe_lines(tab_md(tabs_col, color = FALSE, print = FALSE, clipboard = FALSE))
+  testthat::expect_false(any(grepl("{.g1}", plain, fixed = TRUE)))
+  nocol <- md_pipe_lines(tab_md(tab(gss14, race, marital, pct = "row"), print = FALSE,
+                                clipboard = FALSE))
+  testthat::expect_false(any(grepl("{.g", nocol, fixed = TRUE)))          # no colour, no grey
+})
+
+testthat::test_that("a spread keeps a level's sub-populations together, a spacer before its total", {
+  g <- gss |> dplyr::filter(year %in% c(2000, 2014))
+  sp <- tab(g, race, marital, year, pct = "row", color = "diff", spread_vars = year,
+            totaltab = "table", n = "no")
+  one <- md_pipe_lines(tab_md(dplyr::select(sp, race, dplyr::starts_with("Married")),
+                              target = "slides", print = FALSE, clipboard = FALSE, lang = "fr"))
+  testthat::expect_length(gregexpr("|-|", one[[2]], fixed = TRUE)[[1]], 1L)  # before Ensemble only
+  testthat::expect_identical(utils::tail(md_cells(one[[1]]), 1L), "**Ensemble**")
+  all <- md_pipe_lines(tab_md(sp, target = "slides", print = FALSE, clipboard = FALSE, lang = "fr"))
+  hd <- md_cells(all[[1]])
+  testthat::expect_true(any(grepl("Married", hd[nzchar(hd)])))              # the levels' names line
 })
 
 testthat::test_that("a thin spacer column between blocks and before the reference, none after labels", {
@@ -458,7 +510,7 @@ testthat::test_that("the slides footer: plain labelled lines, one paragraph, pla
   foot <- strsplit(md, "\n")[[1]]
   foot <- foot[seq(max(grep("^[|]", foot)) + 2L, length(foot))]
   testthat::expect_identical(sub(" : .*$", "", foot),
-                             c("Lecture", "Champ", "Source", "Note", "Couleurs"))
+                             c("Lecture", "Champ", "Source", "Note", "Rep\u00e8res de couleur"))
   testthat::expect_false(any(grepl("**", foot, fixed = TRUE)))               # labels never bold
   testthat::expect_false(any(grepl("\\\\$", foot)))                          # no hard break
   testthat::expect_match(foot[[4]], "pourcentages en ligne", fixed = TRUE)
@@ -492,14 +544,38 @@ testthat::test_that("Quarto's pandoc reads each of the five dialect shapes as a 
                  tab(gss14, marital, c(race, relig), pct = "row", color = "diff"),
                  tab(gss14, c(race, relig), marital, pct = "row", color = "diff"),
                  tab(g, race, marital, year, pct = "row", color = "diff"),
-                 tab(gss14, race, marital, pct = "row", color = "diff", display = "est_ci"))
+                 tab(gss14, race, marital, pct = "row", color = "diff", display = "est_ci"),
+                 tab(gss14, race, marital, pct = "row", color = "diff", stars = TRUE),
+                 tab_reg(gss14 |> dplyr::filter(!is.na(tvhours)), tvhours, c(marital, race)))
   for (k in seq_along(shapes)) {
     md  <- tab_md(shapes[[k]], target = "slides", lang = "fr", print = FALSE, clipboard = FALSE)
     nat <- system2(pandoc, c("-f", "markdown-smart", "-t", "native"), input = unclass(md),
                    stdout = TRUE)
     testthat::expect_match(nat[[1]], "^\\[ Table", label = paste("shape", k))
     testthat::expect_true(any(grepl("^, Para", nat)), label = paste("footer", k))
+    # the bare stars after a value stay text in every reader: each one comes back in a Str (the
+    # dialect's own `*name*` and `**Total**` are emphasis by design, and leave no star behind)
+    body <- md_pipe_lines(md)
+    marks <- gsub("(?<=[|] )\\s*[*]{1,2}[^*|]*[^*|\\s][*]{1,2}(?=\\s*[|])", "", body, perl = TRUE)
+    runs <- regmatches(marks, gregexpr("(?<=[0-9%}\\])])[*]+(?=\\s|$)", marks, perl = TRUE))
+    n_md <- sum(nchar(unlist(runs)))
+    for (fmt in c("markdown-smart", "commonmark_x", "gfm")) {
+      tb  <- system2(pandoc, c("-f", fmt, "-t", "native"), input = body, stdout = TRUE)
+      str <- unlist(regmatches(tb, gregexpr('Str "[^"]*"', tb)))
+      testthat::expect_identical(sum(nchar(gsub("[^*]", "", str))), n_md, label = paste(fmt, k))
+    }
   }
+  reg <- md_pipe_lines(tab_md(shapes[[length(shapes)]], target = "slides", print = FALSE,
+                              clipboard = FALSE))
+  testthat::expect_true(any(grepl("[}][*]+", reg)))              # the regression's stars, by default
+})
+
+testthat::test_that("the page's div keeps a blank line inside each fence", {
+  md <- strsplit(unclass(tab_md(tab(gss14, race, marital, pct = "row", color = "diff"),
+                                print = FALSE, css = FALSE, clipboard = FALSE)), "\n")[[1]]
+  open <- grep("^::: [{]", md); close <- grep("^:::$", md)
+  testthat::expect_identical(md[[open + 1L]], "")
+  testthat::expect_identical(md[[close - 1L]], "")
 })
 
 testthat::test_that("tab_css(format = 'cells'): the cell classes alone, light and dark", {
@@ -529,4 +605,14 @@ testthat::test_that("a multi-line subtext keeps every line, in every medium", {
   }
   # a block placeholder on its own line of a `\n` string still claims the layout
   testthat::expect_true(tabxplor:::footer_claims_layout("Note.\n<legend>"))
+})
+
+testthat::test_that("on a slide, a regression's automatic title is not written: the slide names it", {
+  d <- gss14 |> dplyr::filter(!is.na(tvhours))
+  t <- suppressMessages(tab_reg(d, tvhours ~ race))
+  caption_lines <- function(md) grep("^: ", strsplit(unclass(md), "\n")[[1]], value = TRUE)
+  testthat::expect_length(caption_lines(tab_md(t, target = "slides", print = FALSE, clipboard = FALSE)), 0L)
+  testthat::expect_length(caption_lines(tab_md(t, target = "page", print = FALSE, clipboard = FALSE)), 1L)
+  own <- tab_md(t, target = "slides", caption = "Mon titre", print = FALSE, clipboard = FALSE)
+  testthat::expect_identical(caption_lines(own), ": Mon titre")
 })

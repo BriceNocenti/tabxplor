@@ -376,6 +376,10 @@ tx_need_pkg <- function(pkgs, what, severity = c("abort", "inform"), call = NULL
 #   ("Gevrey-Chambertin", "Saint-Julien", "Sud-Est", "Dupont-Aignan") and stays whole; a prefix
 #   never starts with `[` or `(`, so a negative interval bound ("[-0.33,8.5)") is not eaten.
 #   Measured on 126 607 labels of the formations_stat bases: those 12 cases are the only ones that move.
+# DESIGN: a number followed by a dash is ALWAYS a code, so a range is written with a word
+#   ("18 à 44 ans"), never a dash ("18-44 ans" shows "44 ans"). One label cannot tell the code of
+#   "2-45 ans" from the range "18-44 ans", and 96 coded variables of the formations_stat bases have
+#   a digit after the dash on EVERY label ("1-0 à 14 ans" ... "7-80 ans ou plus"), none a range.
 cleannames_condition <- function()
   "^[^-\\s\\[(]*[[:digit:]][^-\\s]*-|^[^-\\s\\[(]+(?<![[:lower:]])-| *\\(.+\\)"
 

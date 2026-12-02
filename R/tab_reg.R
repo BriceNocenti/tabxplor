@@ -4529,7 +4529,8 @@ reg_stage_finalize <- function(ctx) {
 #'   that outcome's magnitude, so a six-figure salary prints no decimals and a rate prints two;
 #'   `digits =` always raises it back.
 #' @param cleannames Logical. If `TRUE`, strips numeric prefixes from factor levels for display.
-#'   Uses `getOption("tabxplor.cleannames")` when `NULL`.
+#'   Uses `getOption("tabxplor.cleannames")` when `NULL`. A number followed by a dash is always a
+#'   code: write a range with a word (`"18 to 44"`), not a dash (`"18-44"` shows `"44"`).
 #' @param subtext Optional character. A note shown below the table.
 #' @param caption A title for the table, stored on it and carried into every export. Without one a
 #'   regression table titles itself from the model it shows.

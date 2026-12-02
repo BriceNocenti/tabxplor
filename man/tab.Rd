@@ -140,7 +140,9 @@ of a two-level variable, all of them otherwise). For finer selections use
 
 \item{cleannames}{Set to \code{TRUE} to clean level names, by removing prefix numbers like "1-" and
 text in parentheses. \code{NULL} (default) reads
-\code{options(tabxplor.cleannames)} --- \code{FALSE}.}
+\code{options(tabxplor.cleannames)} --- \code{FALSE}. A number followed by a dash is
+always a code: write a range with a word (\code{"18 to 44"}), not a dash
+(\code{"18-44"} shows \code{"44"}).}
 
 \item{other_if_less_than}{When set to a positive integer, levels with less count
 than it will be merged into an "Others" level.}

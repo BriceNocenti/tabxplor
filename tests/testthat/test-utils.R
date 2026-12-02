@@ -102,6 +102,28 @@ testthat::test_that("cleannames strips a code prefix, never the first word of a 
     c("Homme", "Autres", "Agriculture", "Gevrey-Chambertin", "Saint-Julien", "Sud-Est", "[-0.33,8.5)"))
 })
 
+# DESIGN: a number followed by a dash is a code, ALWAYS -- the formations_stat bases carry 96 coded
+#   variables whose every label has a digit after its dash ("1-0 a 14 ans" ... "7-80 ans ou plus"),
+#   and none written as a dash range. A range is written with a word; "18-44 ans" losing its "18-"
+#   is the documented price, locked here so that no one "fixes" it back into the 96.
+testthat::test_that("cleannames reads a number followed by a dash as a code", {
+  lv <- function(x) setdiff(levels(tab(data.frame(x = factor(x, levels = x)), x, cleannames = TRUE)$x),
+                            "Total")
+  testthat::expect_identical(lv(c("1-0 \u00e0 14 ans", "2-15 \u00e0 24 ans", "7-80 ans ou plus")),
+                             c("0 \u00e0 14 ans", "15 \u00e0 24 ans", "80 ans ou plus"))
+  testthat::expect_identical(lv(c("1-1 personne", "2-2 personnes", "3-3 ou plus")),
+                             c("1 personne", "2 personnes", "3 ou plus"))
+  testthat::expect_identical(lv(c("01-90 ans et plus", "15-15 \u00e0 19 ans", "1-2012")),
+                             c("90 ans et plus", "15 \u00e0 19 ans", "2012"))
+  testthat::expect_identical(lv(c("18 \u00e0 44 ans", "45 ans et plus")), c("18 \u00e0 44 ans", "45 ans et plus"))
+  testthat::expect_identical(lv(c("18-44 ans", "45 ans et plus")), c("44 ans", "45 ans et plus"))
+  # a regression's predictor too
+  g <- data.frame(y = c(1, 3, 2, 5, 4, 6, 2, 7),
+                  a = factor(rep(c("1-18 \u00e0 44 ans", "2-45 ans et plus"), 4)))
+  rl <- as.character(suppressMessages(tab_reg(g, y, a, cleannames = TRUE))[[2]])
+  testthat::expect_true(all(c("18 \u00e0 44 ans", "45 ans et plus") %in% rl))
+})
+
 # === SECTION: tx_deprecate_inert() ================================================================
 # The filter every exporter runs before tab_check_dots(): a retired name warns ONCE and is removed,
 # everything else is handed on untouched.

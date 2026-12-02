@@ -28,6 +28,11 @@ options(tabxplor.print = "html")
 options(tabxplor.tab_kable_css = FALSE)
 options(tabxplor.tab_kable_tooltips = FALSE)
 
+# Les graphiques (forest_plot(), reg_check_plots()) sont des SVG que txtheme, le theme du site, met
+# dans la page : ils suivent alors l'interrupteur clair/sombre, aux couleurs memes des tableaux.
+# Sans txtheme, des PNG ordinaires.
+if (requireNamespace("txtheme", quietly = TRUE)) txtheme::tx_knitr_figures(theme = FALSE)
+
 # Les quelques exemples console gardent leurs couleurs de terminal : cli emet de l'ANSI
 # (options("cli.num_colors")), et le hook fansi ci-dessous le transforme en HTML colore.
 # options(tabxplor.lang = "fr") affiche les legendes et les notes de bas de tableau en francais.

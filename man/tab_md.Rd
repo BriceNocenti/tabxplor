@@ -36,7 +36,7 @@ other list --- several \code{row_vars} and/or \code{tab_vars} --- is rendered on
 another, each keeping its own sub-tables.}
 
 \item{bold_references}{Set the label of the reference/total row and column in bold
-(\verb{**Ensemble**}). The cells themselves are never bold.}
+(\verb{**Total**}, as the table labels it). The cells themselves are never bold.}
 
 \item{special_formatting}{Passed to \code{\link[=format.tabxplor_fmt]{format()}}.
 When \code{TRUE}, shows "ref:" prefix on diff reference cells, "mean:" on ctr
@@ -86,13 +86,14 @@ whole document) -- otherwise the \verb{<style>} block is duplicated per table. I
 \item{target}{What the table is written for. \code{"page"} (the default, from
 \code{getOption("tabxplor.md_target")}) wraps a styled table in a \verb{::: \{.tabxplor-tab\}} div
 with its stylesheet, its footer lines joined by hard breaks. \code{"slides"} writes the bare table,
-to paste into a presentation's notes: no div, no stylesheet, level labels cleaned
-(\code{cleannames}), no significance stars unless \code{stars = TRUE}, the column-variable names only
-where there are several column variables, and a footer of plain \code{Label : ...} lines --
-\code{Champ}, \code{Source} (from \code{subtext}, else a \code{...} placeholder to fill), \code{Note}, \code{Couleurs}.}
+to paste into a presentation's notes: no div, no stylesheet, the column-variable names only
+where there are several column variables (or several levels of a spread), no automatic
+regression title, and a footer of plain \code{Label : ...} lines --
+\code{Champ}, \code{Source} (from \code{subtext}, else a \code{...} placeholder to fill), \code{Note}, and the colour key
+(\code{Colours}, translated).}
 
-\item{stars}{Show the significance stars in the cells. \code{NULL} (default): yes for \code{"page"}, no for
-\code{"slides"}, where the colours already say the difference.}
+\item{stars}{Show the significance stars the table carries (a regression's, by default), after
+the colour span, uncoloured. \code{NULL} (default) is \code{TRUE}; \code{FALSE} drops them.}
 
 \item{reading}{Add a \code{Lecture : ...} (reading) placeholder line to the footer of a \code{"slides"}
 table, to fill by hand.}
@@ -123,7 +124,13 @@ and reaches a knitted document raw.
 The Markdown exporter behind \code{\link{tab_export}}: \code{tab_export(x, format = "md")} calls this.
 It writes a pipe table that reads as text: the column variables' names in italics on the header
 line, the reference row and column labelled in bold, an empty row or a thin empty column where a
-rule falls, and each coloured value in a pandoc span (\verb{[40 \%]\{.m1\}}).
+rule falls, and each coloured value in a pandoc span (\verb{[40 \%]\{.m1\}}); in a coloured column, a
+value with no difference to show is grey (\verb{[22 \%]\{.g1\}}), as in \code{\link{tab_html}}. Read in a
+fixed-width font, the digits of a column end together, and so do its counts or intervals.
+
+A table spread over a variable (\code{spread_vars}) carries a block of counts: \code{tab(..., n = "no")}
+leaves it out. Too small a sub-population is best left out before the table is made
+(\code{dplyr::filter()} before \code{\link{tab}}).
 }
 \examples{
 \donttest{

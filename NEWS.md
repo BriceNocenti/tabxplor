@@ -2,10 +2,17 @@
 
 * `tab_md()` writes a new Markdown table: the column variables' names in italics on the header line,
   several row variables in a right-aligned label column, the reference row and column labelled in
-  bold (`Ensemble` in French), empty rows and thin empty columns where rules fall, ASCII spaces only,
-  French numbers (`40 %`), and a footer of `Note:` / `Colours:` lines (the chi2 rows move there).
+  bold as the table labels them (`Total`, `Total 2000`), empty rows and thin empty columns where
+  rules fall (between variables: a spread's sub-populations of one level stay side by side), ASCII
+  spaces only, French numbers (`40 %`), and a footer of `Note:` / `Colours:` lines (the chi2 rows
+  move there). In a coloured column, a value with no difference to show is grey (`{.g1}`), as in
+  `tab_html()`; read in a fixed-width font, the digits of a column end together, and so do its
+  counts and intervals. Significance stars (a regression's) follow the colour span, uncoloured and
+  unescaped (`[+1,0]{.p2}***`), aligned on one column; the footer's star key stays escaped. The
+  `.tabxplor-tab` div keeps a blank line inside each fence.
   New `target = "slides"` (option `tabxplor.md_target`) writes the bare table and `Champ :` /
-  `Source :` / `Note :` / `Couleurs :` lines for a presentation; new `stars` and `reading` arguments.
+  `Source :` / `Note :` / `Repères de couleur :` lines for a presentation; new `stars` and `reading`
+  arguments. Level labels are cleaned by `options(tabxplor.cleannames = TRUE)`, as everywhere.
 
 * `tab_css(format = "cells")`: the cell colour classes alone, with no `.tabxplor-tab` selector.
 
@@ -13,7 +20,8 @@
 
 * `cleannames = TRUE` strips a code prefix only (`"1-"`, `"1a-"`, `"A-"`), never the first word of a
   compound name: `"Gevrey-Chambertin"`, `"Saint-Julien"` or `"Sud-Est"` stay whole, and a negative
-  interval bound (`"[-0.33,8.5)"`) is no longer eaten.
+  interval bound (`"[-0.33,8.5)"`) is no longer eaten. A number followed by a dash is always a code:
+  write a range with a word (`"18 to 44"`), not a dash.
 
 * `tab_html(get_data = TRUE)` returns a `row_kind` attribute, one kind per row (`"data"`, `"total"`,
   `"n"`, `"pct"`, `"pvalue"`, `"gof"`, `"blank"`): the rows the render appends after each block of a

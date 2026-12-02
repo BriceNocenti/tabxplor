@@ -11,6 +11,8 @@
 #     (`print_ready` picks one per table), so every sheet also carries each publication palette,
 #     scoped to the `tx-<palette>` class its tables wear (tx_print_scope_sel()): one page can hold a
 #     colour table and a black-and-white one.
+#   - "auto" (html and cells, not md) also declares the plot colours as `--tabxplor-*` custom properties
+#     (tx_plot_var_table(), tab_plot_vars()): a plot saved as SVG can then follow the page's mode.
 #   - format = "cells" is the cell classes ALONE, unscoped (no `.tabxplor-tab` anywhere): what a host
 #     that styles its own tables copies (txtheme's slides vendor it). Same layers, no print block.
 #   - "auto" is a RENDER intent, never a palette. Every palette lookup funnels through
@@ -400,6 +402,91 @@ tx_hook_sel <- function(sel, hooks) {
   }, character(1), USE.NAMES = FALSE)
 }
 
+# === SECTION: plot colours as CSS custom properties ================================================
+
+# DESIGN: a forest_plot() bakes its colours into the SVG it is saved as, so it cannot follow a page's
+# mode. The stylesheet therefore also DECLARES every colour a tabxplor plot paints as a custom property,
+# light and dark, and tab_plot_vars() hands a host the map light literal -> property so it can rewrite
+# the light-theme SVG to `var(--tabxplor-p1, #02A5B3)`. ONE table (tx_plot_var_table()) feeds both,
+# built from the very accessors the plots read (tx_plot_colors(), fmt_point_palette()): nothing retyped.
+# Roles: `p1`-`p4` / `m1`-`m4` (the TEXT ramp a point is painted with), `o1`-`o4` / `u1`-`u4` (the
+# BACKGROUND ramp of a band) and `plot-<role>`, the chrome of
+# tx_plot_colors() (text, grey, grey2, bg, subtle, accent, point).
+tx_plot_var_roles <- c("text", "grey", "grey2", "bg", "subtle", "accent", "point")
+
+# one row per property: name, light hex, dark hex (uppercase #RRGGBB).
+tx_plot_var_table <- function() {
+  one <- function(th) {
+    pc <- tx_plot_colors(th)
+    # the BACKGROUND ramp too: forest_plot() paints the adjustment band of a regression with it
+    v <- c(stats::setNames(unname(fmt_point_palette(th, "text")), tx_slot_class("text", 1:8)),
+           stats::setNames(unname(fmt_point_palette(th, "bg")),   tx_slot_class("bg", 1:8)),
+           stats::setNames(unlist(pc[tx_plot_var_roles]), paste0("plot-", tx_plot_var_roles)))
+    toupper(v)
+  }
+  l <- one("light"); d <- one("dark")
+  data.frame(name = paste0("--tabxplor-", names(l)), light = unname(l), dark = unname(d),
+             stringsAsFactors = FALSE)
+}
+
+# the declarations of one theme, as a `{--tabxplor-p1:#02A5B3;...}` body
+tx_plot_var_decl <- function(which = c("light", "dark")) {
+  tb <- tx_plot_var_table()
+  paste0(tb$name, ":", tb[[match.arg(which)]], ";", collapse = "")
+}
+
+# The same layering as the cell classes, for the one block that must reach an SVG anywhere in the page:
+# the custom properties inherit, so they sit on the root and on the elements a host's toggle marks
+# (`body.quarto-dark` ...), NOT prefixed by it the way a `.tabxplor-tab` rule is.
+# WARNING: same order contract as tx_css_render() -- OS media query, then light toggle, then dark toggle.
+tx_plot_var_layers <- function() {
+  c(paste0(":root{", tx_plot_var_decl("light"), "}"),
+    paste0("@media (prefers-color-scheme: dark) {\n  :root{", tx_plot_var_decl("dark"), "}\n}"),
+    paste0(paste0(tx_light_hooks, collapse = ","), "{", tx_plot_var_decl("light"), "}"),
+    paste0(paste0(tx_dark_hooks,  collapse = ","), "{", tx_plot_var_decl("dark"),  "}"))
+}
+
+#' The colours of a tabxplor plot, as CSS custom properties
+#'
+#' [forest_plot()] and [reg_check_plots()] paint with tabxplor's own colours, and a ggplot saved as SVG
+#' keeps them as literals: it cannot follow a page's light/dark switch. `tab_css(theme = "auto")`
+#' therefore also declares those colours as CSS custom properties -- `--tabxplor-p1` to
+#' `--tabxplor-p4` and `--tabxplor-m1` to `--tabxplor-m4` (the text-channel ramps a point is painted
+#' with), `--tabxplor-o1` to `--tabxplor-o4` and `--tabxplor-u1` to `--tabxplor-u4` (the background-channel
+#' ramps, painted by the adjustment band of a regression) and `--tabxplor-plot-<role>` for the plot chrome (`text`, `grey`, `grey2`, `bg`, `subtle`,
+#' `accent`, `point`) -- with the light values on the root and the dark ones under the same dark
+#' hooks as the cell classes. A single-theme stylesheet (`"light"`, `"dark"`, a publication palette)
+#' declares none of them, and neither does `format = "md"`.
+#'
+#' `tab_plot_vars()` is the map a host needs to rewrite such an SVG: draw the plot in the light theme,
+#' save it, and replace each painted literal by `var(<property>, <literal>)`; the plot then follows
+#' the page's mode with tabxplor's exact dark colours. It is built from the same table as the
+#' stylesheet, so the two cannot drift. Used by `txtheme::tx_save_svg()`.
+#'
+#' @param theme `"light"` (the default: the literals a plot drawn with `theme = "light"` paints) or
+#'   `"dark"` (the literals of a dark plot).
+#' @return A named character vector: the names are the hexes in uppercase `#RRGGBB`, the values the
+#'   custom property names. One hex maps to one property: when two properties share a hex in `theme`
+#'   the first one wins, and it is an error if their dark values (or light, for `theme = "dark"`) differ.
+#' @seealso [tab_css()], [forest_plot()]
+#' @export
+#' @examples
+#' tab_plot_vars()
+tab_plot_vars <- function(theme = c("light", "dark")) {
+  theme <- match.arg(theme)
+  other <- if (identical(theme, "light")) "dark" else "light"
+  tb <- tx_plot_var_table()
+  key <- tb[[theme]]
+  dup <- duplicated(key)
+  for (i in which(dup)) {
+    first <- match(key[i], key)
+    if (!identical(tb[[other]][i], tb[[other]][first]))
+      cli::cli_abort(c("Plot colour {.val {key[i]}} is shared by {.code {tb$name[first]}} and {.code {tb$name[i]}} but they differ in the {other} theme.",
+                       "i" = "A rewrite by colour could not tell them apart."))
+  }
+  stats::setNames(tb$name[!dup], key[!dup])
+}
+
 # DESIGN: a PUBLICATION palette is a fact of the TABLE, not of the page -- `print_ready` picks one per
 # table, and a page may show a colour table beside a black-and-white one -- so its rules are scoped by
 # the `tx-<palette>` class the table carries. `:root` + that class add (0,2,0) to every selector, where
@@ -460,7 +547,7 @@ tx_css_layer <- function(rules, which = c("light", "dark", "print"), hooks = NUL
 # WARNING: do not reorder -- layer 3 before 4 and both after 2 is what makes an explicit host toggle
 # override the reader's OS preference in BOTH directions.
 tx_css_render <- function(rules, theme = "light", chrome = TRUE, print_rules = TRUE,
-                          scoped = TRUE) {
+                          scoped = TRUE, plot_vars = FALSE) {
   theme  <- tx_resolve_theme(theme)
   # theme-INDEPENDENT: a text-coloured cell is bold in every other medium, so the stylesheet must carry
   # it for tab_md(), whose cells are bare `[42%]{.p2}` spans (harmlessly redundant on the html engine).
@@ -670,7 +757,10 @@ tx_css_render <- function(rules, theme = "light", chrome = TRUE, print_rules = T
     c(tx_css_layer(rules, "light"),
       if (length(dark_media)) c("@media (prefers-color-scheme: dark) {", dark_media, "}"),
       tx_css_layer(rules, "light", hooks = tx_light_hooks),
-      tx_css_layer(rules, "dark",  hooks = tx_dark_hooks))
+      tx_css_layer(rules, "dark",  hooks = tx_dark_hooks),
+      # plot custom properties ride AFTER the cell layers: they are separate declarations, so the
+      # order only matters among themselves (tx_plot_var_layers()).
+      if (isTRUE(plot_vars)) tx_plot_var_layers())
   } else {
     # every member of the print family is carried by the one "print" column of the rule table, which
     # tx_css_rules(print_theme=) has already filled with the palette actually asked for.
@@ -857,7 +947,8 @@ tab_css <- function(theme = NULL, format = c("html", "md", "cells"),
   # one a coloured page falls back to on paper.
   prt <- if (tx_is_print(o$theme)) o$theme else fallback %||% "print_minimalistic"
   css <- tx_css_render(tx_css_rules(chrome = chrome, print_theme = prt, cells_only = cells),
-                       o$theme, chrome = chrome, print_rules = !is.null(fallback), scoped = !cells)
+                       o$theme, chrome = chrome, print_rules = !is.null(fallback), scoped = !cells,
+                       plot_vars = format != "md")
   if (isTRUE(style_tag)) css <- paste0("<style>\n", css, "\n</style>")
   if (!is.null(file)) {
     writeLines(css, file)

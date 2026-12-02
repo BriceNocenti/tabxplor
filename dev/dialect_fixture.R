@@ -1,10 +1,12 @@
-# PURPOSE: writes the five reference tables of the tab_md() Markdown dialect, target "slides".
+# PURPOSE: writes the reference tables of the tab_md() Markdown dialect, target "slides".
 # ROLE: the fixture txtheme's `tableaux.lua` tests read (mdbooks dev/presentation/tableaux.md § 6),
 #   regenerated from the package rather than typed, so the filter is tested on what tabxplor writes.
-# USAGE: Rscript dev/dialect_fixture.R <output.md>   (from the package root; loads the live source)
+# USAGE: Rscript dev/dialect_fixture.R ~/github/txtheme/tests/testthat/fixtures/dialecte.md
+#   (from the package root; loads the live source). Rerun it when the dialect changes.
 # KEY CONSTRAINTS:
-#   - forcats::gss_cat, year 2014 only, French: the five shapes the filter must read (one row x one
-#     column variable, two column variables, two row variables, a tab_var, a diff with intervals).
+#   - forcats::gss_cat, year 2014 only, French: the shapes the filter must read (one row x one
+#     column variable, two column variables, two row variables, a tab_var, a diff with intervals,
+#     a spread that kept one level, a regression with its base estimates).
 #   - Run with the source loaded (devtools::load_all), so the fixture follows the working tree.
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -34,7 +36,13 @@ cases <- list(
   "4. Une variable de groupe (tab_vars)" =
     tab(dtv, race, marital, age_grp, pct = "row", color = "diff"),
   "5. Ecarts avec intervalles de confiance" =
-    tab(d14, race, marital, pct = "row", color = "diff", display = "est_ci")
+    tab(d14, race, marital, pct = "row", color = "diff", display = "est_ci"),
+  "6. Un etalement (spread_vars) qui garde une modalite" =
+    tab(dtv, race, marital, age_grp, pct = "row", color = "diff", spread_vars = age_grp,
+        totaltab = "table", n = "no") |>
+    dplyr::select(race, dplyr::starts_with("Married")),
+  "7. Une regression" =
+    tab_reg(dtv, tvhours ~ race + marital + age_grp)
 )
 
 txt <- unlist(lapply(names(cases), function(h) c(paste0("## ", h), "", md(cases[[h]]), "")))

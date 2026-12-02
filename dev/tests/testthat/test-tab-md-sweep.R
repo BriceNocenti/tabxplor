@@ -48,8 +48,10 @@ testthat::test_that("bold_references=TRUE produces ** markers", {
 md_no <- tab_md(tabs, bold_references = FALSE, print = FALSE)
 
 
-testthat::test_that("bold_references=FALSE produces no ** markers", {
-  testthat::expect_false(grepl("\\*\\*", md_no))
+testthat::test_that("bold_references=FALSE produces no ** markers in the table", {
+  # the page footer's own labels (`**Note**:`) are the footer's, not a reference
+  pipe <- grep("^[|]", strsplit(unclass(md_no), "\n")[[1]], value = TRUE)
+  testthat::expect_false(any(grepl("\\*\\*", pipe)))
 })
 
 
@@ -188,12 +190,9 @@ testthat::test_that("coloured tables keep numbers aligned (equal pipe-line width
   md    <- tab_md(tabs_col, print = FALSE)
   lines <- strsplit(md, "\n")[[1]]
   pl    <- lines[grepl("^[|]", lines)]
-  # Phase 13c-iii: exclude the col_var spanning-name header row (a visual title that merges cells);
-  # the pipe GRID (level header + separator + data) stays identical width AND identical pipe count.
-  sep  <- which(grepl("^[|][-: |]+$", pl))[1]
-  grid <- pl[seq.int(sep - 1L, length(pl))]
-  testthat::expect_length(unique(nchar(grid)), 1L)
-  pipes <- purrr::map_int(grid, ~ lengths(regmatches(., gregexpr("[|]", ., perl = TRUE))))
+  # every line of the table, the names line included, has the same cells: one width, one pipe count
+  testthat::expect_length(unique(nchar(pl)), 1L)
+  pipes <- purrr::map_int(pl, ~ lengths(regmatches(., gregexpr("[|]", ., perl = TRUE))))
   testthat::expect_length(unique(pipes), 1L)
 })
 
@@ -352,14 +351,16 @@ testthat::test_that("css = TRUE wraps the table in a fenced div the stylesheet c
 })
 
 
-testthat::test_that("a kept tab_var is named once too, but PLAIN (its values are levels)", {
+testthat::test_that("a kept tab_var level names its group once, in the label column", {
   t  <- tab(gss, marital, race, year, pct = "row") |> dplyr::filter(year %in% c(2000, 2006))
   md <- tab_md(t, print = FALSE, color = FALSE)
   lines <- strsplit(md, "\n")[[1]]
-  testthat::expect_length(grep("| 2000 ", lines, fixed = TRUE), 1L)
-  testthat::expect_length(grep("| 2006 ", lines, fixed = TRUE), 1L)
-  testthat::expect_no_match(md, "*2000*", fixed = TRUE)   # a level is not a variable name
+  # the label column: the level in italics on its group's first row, once
+  testthat::expect_length(grep("[|] +[*]2000[*] [|]", lines), 1L)
+  testthat::expect_length(grep("[|] +[*]2006[*] [|]", lines), 1L)
   testthat::expect_no_match(md, "**2000**", fixed = TRUE)
+  # each group's total keeps the build's label, in bold: the reference row
+  testthat::expect_length(grep("**Total 2000**", lines, fixed = TRUE), 1L)
 })
 
 
@@ -397,30 +398,33 @@ testthat::test_that("a coloured table carries the fenced div even with css = FAL
 })
 
 
-testthat::test_that("the styled path draws blank-row separators; the plain path keeps dashes", {
+testthat::test_that("both paths draw blank-row rules, never a row of dashes", {
   col <- tab_md(tab(gss, marital, race, pct = "row", color = "diff"), print = FALSE)
-  # one blank row (the col_var-name underline; a single row_var has no sub-table boundary)
-  testthat::expect_length(md_blank_rows(col), 1L)
+  # two blank rows: the one closing the header (under the names line), the one over the Total row
+  testthat::expect_length(md_blank_rows(col), 2L)
   # a coloured tab_vars table adds one blank row per sub-table boundary on top of the name underline
   t_tv <- tab(gss, marital, race, year, pct = "row", color = "diff") |>
     dplyr::filter(year %in% c(2000, 2006))
   testthat::expect_gte(length(md_blank_rows(tab_md(t_tv, print = FALSE))), 2L)
-  # the PLAIN counterpart keeps DASH separator rows (byte-clean GFM), not blank ones
+  # the PLAIN counterpart writes the same blank rows: a row of dashes would print as dashes
+  # wherever no filter reads it (dev/presentation/tableaux.md, mdbooks)
   t_tv_plain <- tab(gss, marital, race, year, pct = "row") |>
     dplyr::filter(year %in% c(2000, 2006))
-  plain <- strsplit(tab_md(t_tv_plain, print = FALSE, color = FALSE, css = FALSE), "\n")[[1]]
-  testthat::expect_true(any(grepl("^[|] +-+", plain)))          # a dash separator row survives
+  plain_md <- tab_md(t_tv_plain, print = FALSE, color = FALSE, css = FALSE)
+  plain <- strsplit(plain_md, "\n")[[1]]
+  testthat::expect_false(any(grepl("^[|] +-+", plain)))
+  testthat::expect_gte(length(md_blank_rows(plain_md)), 2L)
 })
 
 
-testthat::test_that("blank/spacer cells stay ASCII -- a figure space would break the :empty hook", {
-  # THE decisive 14m-ii coupling: pandoc renders a figure-space cell as `<td> </td>` (NOT :empty), so
-  # the whole css collapse dies. The figure-space swap must stay INSIDE a value; blank rows are ASCII.
+testthat::test_that("no figure space anywhere -- one in a blank cell would break the :empty hook", {
+  # pandoc renders a figure-space cell as `<td> </td>` (NOT :empty), so tab_css()'s collapse dies;
+  # and mdbooks refuses a no-break space in a .md. The dialect is ASCII spaces throughout.
   fig <- "\u2007"   # U+2007 FIGURE SPACE (\uXXXX per the non-ascii rule)
   for (t in list(tab(gss, marital, race, pct = "row", color = "diff"),
                  tab(gss, marital, c(race, relig), pct = "row", color = "diff"))) {
     md <- tab_md(t, print = FALSE)
-    testthat::expect_false(any(grepl(fig, md_blank_rows(md), fixed = TRUE)))
+    testthat::expect_false(grepl(fig, md, fixed = TRUE))
   }
 })
 
