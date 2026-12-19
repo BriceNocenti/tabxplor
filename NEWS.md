@@ -14,6 +14,11 @@
   `Source :` / `Note :` / `Repères de couleur :` lines for a presentation; new `stars` and `reading`
   arguments. Level labels are cleaned by `options(tabxplor.cleannames = TRUE)`, as everywhere.
 
+* `tab_html()` reads the knitr chunk options `tab.wrap_rows` and `tab.wrap_cols` when the call
+  gives no `wrap_rows` / `wrap_cols`, as it already read `tab.cap`: a table that auto-prints (a bare
+  `tab()`, a ggfacto summary) can be wrapped narrower from its chunk header (`#| tab.wrap_rows: 25`).
+  The defaults stay 35 and 15.
+
 * `tab_css(format = "cells")`: the cell colour classes alone, with no `.tabxplor-tab` selector.
 
 * A multi-line `subtext` (`"Champ : ...\nSource : ..."`, as a text box sends it) keeps every line.

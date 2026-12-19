@@ -490,3 +490,19 @@ testthat::test_that("get_data says which rows the render appended, between the b
   expect_identical(as.character(tab_html(t, css = FALSE, cells = gd)),
                    as.character(tab_html(t, css = FALSE)))
 })
+
+
+testthat::test_that("a chunk's tab.wrap_rows narrows a table that auto-prints; an argument wins", {
+  # An auto-printed table (a bare tab(), a ggfacto summary) takes no argument: the chunk header is
+  # the only place left to wrap its labels narrower than the default 35 characters.
+  testthat::skip_if_not_installed("knitr")
+  t   <- tab(gss, relig, race)
+  brs <- function(h) lengths(regmatches(rh_tbody(h), gregexpr("<br>", rh_tbody(h), fixed = TRUE)))
+  base <- brs(tab_html(t, css = FALSE))
+  withr::local_options(knitr.in.progress = TRUE)
+  oc <- knitr::opts_current$get()
+  withr::defer(knitr::opts_current$restore(oc))
+  knitr::opts_current$set(tab.wrap_rows = 8)
+  expect_gt(brs(tab_html(t, css = FALSE)), base)
+  expect_identical(brs(tab_html(t, css = FALSE, wrap_rows = 35)), base)
+})

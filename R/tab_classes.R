@@ -1154,7 +1154,7 @@ tab_html <- function(tabs,
                      var_names = NULL,
                      get_data = FALSE,
                      cells = NULL,
-                     wrap_rows = 35, wrap_cols = 15,
+                     wrap_rows = NULL, wrap_cols = NULL,
                      whitespace_only = TRUE,
                      css = NULL,
                      ...) {
@@ -1163,6 +1163,11 @@ tab_html <- function(tabs,
   # A knitr chunk's `tab.cap` is the caption when the call gives none -- read here rather than as a
   # default argument, so knitr can stay a Suggest (tx_knitr_opt() answers NULL outside a render).
   caption <- caption %||% tx_knitr_opt("tab.cap")
+  # DESIGN: the wrap widths have the same fallback, `tab.wrap_rows` / `tab.wrap_cols`: a table that
+  #   AUTO-PRINTS in a chunk (a bare `tab()`, a ggfacto summary) takes no argument, and the chunk
+  #   header is then the only place left to narrow it. An explicit argument still wins.
+  wrap_rows <- wrap_rows %||% tx_knitr_opt("tab.wrap_rows") %||% 35
+  wrap_cols <- wrap_cols %||% tx_knitr_opt("tab.wrap_cols") %||% 15
   cells_parts <- tx_cells_arg(cells, get_data)
   .cb <- push_color_breaks(tabs); on.exit(pop_color_breaks(.cb), add = TRUE)
   o <- resolve_export_opts(theme = theme, color = color, color_legend = color_legend,
