@@ -666,6 +666,10 @@ La Phase 9 avait fait lire ensemble les intitulés d'une variable (`clean_level_
 
 Demandé par le *maintainer* de `formations_stat` (5 décembre 2026) : les tableaux d'`interpret()` de ggfacto (deux ou trois colonnes de libellés côte à côte) défilaient dans la colonne de texte des cours, et un tableau affiché par son nom ne reçoit aucun argument. `tab_html()` prend `wrap_rows = NULL, wrap_cols = NULL`, résolus par l'argument, puis l'option de chunk, puis 35 et 15, comme `tab.cap` (`# DESIGN:` à l'endroit) ; doc dans `TX_ARGS` (`doc_for$tab_html`), NEWS. Mesuré sur les pilotes d'AGD de formations_stat : à `tab.wrap_rows: 25`, aucun des cinq tableaux qui débordaient ne déborde plus ; `wrap_cols` ne gagnait rien. Test : `test-tab-render-html.R` (l'option coupe, un argument l'emporte). Vérifié : suite livrée **5 303, 0 échec, 3 sautés**.
 
+#### v2.0.2 — Phase 13 — les noms courts des classes d'annotation **DONE**
+
+Le 19 décembre 2026, avec txtheme, mdbooks, formations_stat et pandoc-span-highlight : un texte neuf écrit `[x]{.terr}`, `.ref`, `.prec`…, les noms longs restent lus partout (table `TX_ANNOTATIONS` de txtheme, `inst/annotations.json`). Ici, les 9 spans de `dev/site_theme_preview_elements.md` passent aux noms courts ; aucun code de tabxplor ne lit ces classes, et sa feuille de style n'en a aucune.
+
 #### v2.0.2 — Phase 7 — `outcome_level` par son rang, et trois défauts relevés par formations_stat (M2S1, séance 2, V2) (TODO)
 
 Demandé par le *maintainer* de `formations_stat`. Rien n'est changé dans le code ; chaque point est mesuré sur la version de développement (2026-09-29).

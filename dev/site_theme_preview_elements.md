@@ -108,7 +108,7 @@ A horizontal rule sits above this line, and this paragraph closes the section.
 ### Pandoc span annotations
 
 The twelve annotation classes, as `[text]{.class}` spans. Group 1, the argument:
-[the problematic]{.problematique}, [a result]{.resultat}, [a transition]{.structure}. Group 2,
-theory and data: [Bourdieu (1979)]{.reference}, [a concept]{.concept}, [a case]{.terrain}. Group 3:
-[a limit of the method]{.reflexivite}, [what is at stake]{.enjeu}. Group 4, the reading:
-[apt]{.pertinent}, [too vague]{.preciser}, [wrong]{.non}, and [my own note]{.comment}.
+[the problematic]{.prob}, [a result]{.res}, [a transition]{.struct}. Group 2,
+theory and data: [Bourdieu (1979)]{.ref}, [a concept]{.concept}, [a case]{.terr}. Group 3:
+[a limit of the method]{.refl}, [what is at stake]{.enjeu}. Group 4, the reading:
+[apt]{.pert}, [too vague]{.prec}, [wrong]{.non}, and [my own note]{.com}.
