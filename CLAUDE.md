@@ -588,7 +588,7 @@ Demandé par le M2S1 de `formations_stat`, qui enseigne `ref =` par le rang de l
 
 **À faire.** Pour chaque option à valeurs textuelles (`pct`, `na`, `levels`, `color`, `color_signif`, `display`, `ci`, `comp`, `ref` quand il n'est pas numérique…), capturer l'argument **avant** son évaluation (`rlang::enexpr()` ou `substitute()`) : si c'est un symbole nu, ou si l'évaluation rend une fonction, s'arrêter sur « `pct` attend un texte entre guillemets : écrire `pct = "row"` », avec le nom du symbole remis entre guillemets, puis la liste des valeurs valides comme pour `"rows"`. Le message est en français sous `tabxplor.lang = "fr"`. Tests : les cinq formes ci-dessus, et qu'une valeur passée par un objet (`p <- "row"; tab(..., pct = p)`) reste acceptée.
 
-**Ce que cela ferme, en aval** : le tableau des erreurs de `cours/M1S1/M1S1_aide-memoire.qmd` (formations_stat) perd sa ligne « closure », et la séance 2 du M1S1 enseigne le message clair — à condition que la bibliothèque de la salle informatique ait cette version.
+**Ce que cela ferme, en aval** : le tableau des erreurs de `cours/M1S1_quanti/M1S1_aide-memoire.qmd` (formations_stat) perd sa ligne « closure », et la séance 2 du M1S1 enseigne le message clair — à condition que la bibliothèque de la salle informatique ait cette version.
 
 #### v2.0.2 — Phase 3 — des messages d'erreur pour qui débute (TODO)
 
@@ -607,7 +607,7 @@ Demandé par le M2S1 de `formations_stat`, qui enseigne `ref =` par le rang de l
 - **La langue** : ces messages, et ceux de la phase 21, en français quand `tabxplor.lang = "fr"` (ou quand `Sys.getenv("LANGUAGE")` commence par `fr`, à trancher), par la table des libellés que la légende emploie déjà.
 - Tests : les cinq formes ci-dessus, un appel tout positionnel qui n'avertit pas, une valeur passée par un objet (`b <- TRUE; tab(…, test = b)`) acceptée.
 
-**Ce que cela ferme, en aval** : le tableau « Lire un message d'erreur » de `cours/M1S1/M1S1_aide-memoire.qmd` et l'exercice `#exr-messages-erreur` de `cours/M1S1/M1S1_02.qmd` (formations_stat) se réécrivent sur les nouveaux messages, et l'erreur silencieuse du `c()` oublié devient un avertissement qu'on lit — une fois la bibliothèque de la salle informatique mise à jour.
+**Ce que cela ferme, en aval** : le tableau « Lire un message d'erreur » de `cours/M1S1_quanti/M1S1_aide-memoire.qmd` et l'exercice `#exr-messages-erreur` de `cours/M1S1_quanti/M1S1_02.qmd` (formations_stat) se réécrivent sur les nouveaux messages, et l'erreur silencieuse du `c()` oublié devient un avertissement qu'on lit — une fois la bibliothèque de la salle informatique mise à jour.
 
 #### v2.0.2 — Phase 10 — les couleurs des graphiques en propriétés CSS, `tab_plot_vars()` **DONE**
 
