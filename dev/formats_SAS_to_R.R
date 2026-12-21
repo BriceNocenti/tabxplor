@@ -4,7 +4,7 @@
 # (dev/, .Rbuildignore'd) so it can be `source()`d when needed. `tabxplor:::formats_SAS_to_R(...)`
 # no longer resolves -- source this file instead.
 
-# path <- "~/Data/Enquêtes élections/Enquête Participation électorale 2017/Doc/Formats/formats_sas.txt"
+# path <- "~/.lourd/data/elections/enquete_participation_electorale_2017/Doc/Formats/formats_sas.txt"
 # name_in = "pa17"
 # name_out = "pa17"
 # open = TRUE
@@ -13,7 +13,7 @@
 # text_aposthophe = "'"
 # # path_out
 #
-# formats_SAS_to_R("~/Data/Enquêtes élections/Enquête Participation électorale 2017/Doc/Formats/formats_sas.txt",
+# formats_SAS_to_R("~/.lourd/data/elections/enquete_participation_electorale_2017/Doc/Formats/formats_sas.txt",
 #                  name_in = "pa17", name_out = "pa17")
 
 #' INSEE SAS formats to R : translate code

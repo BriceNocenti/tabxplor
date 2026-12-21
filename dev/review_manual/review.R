@@ -1045,7 +1045,7 @@ tab(gss_simple, c(race, relig), c(party3, tvhours), pct = "row", na = "drop_all"
 
 
 ### weights and survey-design pvalues display improvement ----
-pc18 <- readRDS("~/Data/Pratiques culturelles/Pratiques culturelles 2018/pc18.rds")
+pc18 <- readRDS("/mnt/e/archives/statistiques/Data/Pratiques culturelles/Pratiques culturelles 2018/pc18.rds")
 musique_vars <- c("ROCK", "JAZZ", "CLASSIQUE", "VARIETE", "ELECTRO", "METAL", "CHANSON", "WORLD", "RAP", "TRADI")
 pc18 <- pc18 |>
   select(-any_of(c("CHANSON", "WORLD", "TRADI", "VARIETE", "RNB", "ELECTRO", "RAP", "METAL", "ROCK", "JAZZ", "OPERA", "CLASSIQUE"))) |>
