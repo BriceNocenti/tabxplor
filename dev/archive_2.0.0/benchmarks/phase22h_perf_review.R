@@ -39,7 +39,7 @@ CFG <- list(
   suites  = strsplit(arg_of("suites", "A,B,C,D,E,F,G,H,Z"), ",")[[1L]],
   cores   = as.integer(arg_of("cores", NA)),             # informational: what the run was PINNED to
   budget  = as.numeric(arg_of("budget", 1.2)),           # seconds of repeats per case
-  v131lib = arg_of("v131lib", path.expand("~/R/tabxplor131")),
+  v131lib = arg_of("v131lib", path.expand("~/.local/lib/R/tabxplor131")),
   outdir  = arg_of("outdir", "dev/benchmarks/results_2.0.0"),
   big     = arg_of("big", "dev/benchmarks/big_df.rds")
 )
@@ -543,7 +543,7 @@ if (run_suite("Z")) {
 
 if (run_suite("H")) {
   cat("\n== H: the cold session (fresh Rscript, installed build) ==\n")
-  headlib <- arg_of("headlib", path.expand("~/R/tabxplorhead"))
+  headlib <- arg_of("headlib", path.expand("~/.local/lib/R/tabxplorhead"))
   ok <- length(list.files(headlib, pattern = "^tabxplor$")) > 0L
   if (!ok) {
     cat("  (skipped: no tabxplor in ", headlib, ")\n", sep = "")

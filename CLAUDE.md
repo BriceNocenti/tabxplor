@@ -463,7 +463,7 @@ tabxplor's module targets both lines jamovi builds for: `jamovi/0000.yaml` decla
 ⚠⚠ **`R_LIBS_USER` — jamovi's R reads your library, and the old fix no longer separates them.** jamovi's flatpak bundles **its own R** and, having `filesystems=home`, it reads your `~/.Renviron` and R's default `R_LIBS_USER`. The 2026-08-13 fix was to make the path version-generic —
 
 ```sh
-R_LIBS_USER=~/R/%p-library/%v      # R's own default: %p = platform, %v = major.minor
+R_LIBS_USER=${HOME}/.local/lib/R/%p-library/%v   # since 2026-12-21 (was R's default ~/R/…): %p = platform, %v = major.minor
 ```
 
 — which worked while jamovi was on R **4.5.0** and the system on **4.6**. ⚠ **jamovi 28.x is on R 4.6.0 and system R is 4.6.1, so `%v` is `4.6` for BOTH and they now share one library.** Measured 2026-08-30 from inside the sandbox: jamovi's `.libPaths()` is `/home/dev1/R/x86_64-pc-linux-gnu-library/4.6` **before** `/app/lib/R/library`, and it resolves `jmvcore` **2.7.35** (system) in place of its own bundled **2.7.38**, plus system `data.table` and `Rcpp`. The old crash signature (`data_table.so: undefined symbol: R_duplicateAsResizable`) will not recur — both are 4.6, so the ABI matches — but **version skew is silent**: building this study's probes, a script that let the system `jmvcore` win failed with `could not find function "RProtoBuf_new"` and succeeded once the path was pinned to `/app` — mechanism not pinned down, but the fix is the pin. There is no env-var cure (the assignment is unconditional, so `withr::with_envvar()` does not help): to get a clean read, pin the path in the call itself —

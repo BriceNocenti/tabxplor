@@ -24,7 +24,7 @@
 args   <- commandArgs(trailingOnly = TRUE)
 arg_of <- function(n, d = NULL) { h <- grep(paste0("^--", n, "="), args, value = TRUE)
                                   if (length(h)) sub(paste0("^--", n, "="), "", h[[1L]]) else d }
-LIB   <- arg_of("lib", path.expand("~/R/tabxplorhead"))
+LIB   <- arg_of("lib", path.expand("~/.local/lib/R/tabxplorhead"))
 TAG   <- arg_of("tag", "desktop")
 OUT   <- file.path("dev/benchmarks/results_2.0.0", sprintf("phase22h_parallel_%s.csv", TAG))
 NGRID <- as.integer(strsplit(arg_of("n", "2,3,4,6,8,12,24"), ",")[[1L]])

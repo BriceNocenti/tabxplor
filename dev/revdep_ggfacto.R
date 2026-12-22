@@ -20,7 +20,7 @@
 root <- normalizePath(".")
 if (!file.exists(file.path(root, "DESCRIPTION"))) stop("run from the package root")
 
-LIB      <- path.expand("~/R/revdep-ggfacto")   # throwaway
+LIB      <- path.expand("~/.local/lib/R/revdep-ggfacto")   # throwaway
 # WARNING: an explicit CRAN mirror, not the session's repos: this box resolves to a BINARY repo, and
 # `download.packages(type = "source")` against it hands back a binary that R CMD check refuses with
 # "Only *source* packages can be checked".
